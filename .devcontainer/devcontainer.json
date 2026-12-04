@@ -5,17 +5,17 @@
     "ghcr.io/microsoft/aspire-devcontainer-feature/aspire:2": {},
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},
     "ghcr.io/devcontainers/features/dotnet:2": {
-      "version": "lts"
+      "version": "10.0"
     },
     "ghcr.io/devcontainers/features/node:1": {
-      "version": "lts"
+      "version": "26"
     }
   },
   "hostRequirements": {
-		"cpus": 8,
-		"memory": "32gb",
-		"storage": "64gb"
-	},
+    "cpus": 8,
+    "memory": "32gb",
+    "storage": "64gb"
+  },
   "remoteEnv": {
     "SSL_CERT_DIR": "/usr/lib/ssl/certs:/home/vscode/.aspnet/dev-certs/trust"
   },
