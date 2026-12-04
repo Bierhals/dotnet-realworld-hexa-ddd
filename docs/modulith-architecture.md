@@ -290,7 +290,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 var postgres = builder.AddPostgres("postgres");
 var conduitDb = postgres.AddDatabase("conduit-db");
 
-var webApi = builder.AddProject<Projects.Conduit_Host_WebApi>("webapi")
+var webApi = builder.AddDotnetProject("webapi", "../WebApi/Conduit.Host.WebApi.csproj")
     .WithReference(conduitDb);
 
 builder.Build().Run();
