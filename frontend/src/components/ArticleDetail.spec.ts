@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+// DOMPurify does not sanitize under happy-dom (scripts and event handlers pass through unchanged),
+// so the markdown sanitizing tests need jsdom to reflect real browser behavior.
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/vue'
 import fixtures from 'src/utils/test/fixtures'
