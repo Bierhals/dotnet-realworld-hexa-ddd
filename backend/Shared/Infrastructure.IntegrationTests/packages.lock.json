@@ -993,11 +993,11 @@
         "type": "Project",
         "dependencies": {
           "Conduit.Articles.Application": "[1.0.0, )",
+          "Conduit.Articles.Contracts": "[1.0.0, )",
           "Conduit.Articles.Domain": "[1.0.0, )",
           "Conduit.Identity.Contracts": "[1.0.0, )",
           "Conduit.Shared.Application": "[1.0.0, )",
           "Conduit.Shared.Infrastructure": "[1.0.0, )",
-          "Conduit.Tags.Contracts": "[1.0.0, )",
           "Microsoft.EntityFrameworkCore": "[10.0.15, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, )",
           "WolverineFx.EntityFrameworkCore": "[6.67.0, )",
@@ -1032,10 +1032,18 @@
           "WolverineFx.EntityFrameworkCore": "[6.67.0, )"
         }
       },
-      "conduit.tags.contracts": {
+      "conduit.tags.core": {
         "type": "Project",
         "dependencies": {
-          "ErrorOr": "[2.1.1, )"
+          "Conduit.Articles.Contracts": "[1.0.0, )",
+          "Conduit.Shared.Application": "[1.0.0, )",
+          "Conduit.Shared.Domain": "[1.0.0, )",
+          "Conduit.Shared.Infrastructure": "[1.0.0, )",
+          "ErrorOr": "[2.1.1, )",
+          "Microsoft.EntityFrameworkCore": "[10.0.15, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, )",
+          "WolverineFx.EntityFrameworkCore": "[6.67.0, )",
+          "WolverineFx.RabbitMQ": "[6.67.0, )"
         }
       },
       "ErrorOr": {

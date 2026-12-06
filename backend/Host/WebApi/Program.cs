@@ -13,6 +13,7 @@ using Conduit.Identity.Application;
 using Conduit.Identity.Infrastructure;
 using Conduit.Identity.Infrastructure.Persistence;
 using Conduit.Shared.Application.Optional;
+using Conduit.Shared.Infrastructure.ErrorHandling;
 using Conduit.Shared.Infrastructure.Messaging;
 using Conduit.Tags.Core.Api;
 using Conduit.Tags.Core.Application;
@@ -120,6 +121,8 @@ builder.UseWolverine(options =>
         .AddArticlesMessaging(useRabbitMq);
 });
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ConcurrencyConflictExceptionHandler>();
 builder.Services.AddLocalization(x => x.ResourcesPath = "Resources");
 builder.Services.AddAuthorization();
 builder.Services.AddEndpointsApiExplorer();
@@ -222,6 +225,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseExceptionHandler();
 app.UseRouting();
 app.UseCors(x => x.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 

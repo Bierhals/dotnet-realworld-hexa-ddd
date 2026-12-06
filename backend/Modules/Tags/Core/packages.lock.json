@@ -337,6 +337,9 @@
           "WolverineFx": "6.67.0"
         }
       },
+      "conduit.articles.contracts": {
+        "type": "Project"
+      },
       "conduit.shared.application": {
         "type": "Project",
         "dependencies": {
@@ -358,12 +361,6 @@
           "ErrorOr": "[2.1.1, )",
           "Microsoft.EntityFrameworkCore": "[10.0.15, )",
           "WolverineFx.EntityFrameworkCore": "[6.67.0, )"
-        }
-      },
-      "conduit.tags.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "ErrorOr": "[2.1.1, )"
         }
       },
       "WolverineFx": {

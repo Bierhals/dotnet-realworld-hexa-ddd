@@ -12,7 +12,7 @@ namespace Conduit.Tags.Core.Infrastructure.Persistence;
 /// together. The DbContext itself no longer implements IUnitOfWork: Wolverine has to own the save
 /// call, and injecting the outbox into the context would be a dependency cycle.
 /// </summary>
-internal sealed class TagsUnitOfWork(
+public sealed class TagsUnitOfWork(
     TagsDbContext context,
     IDbContextOutbox<TagsDbContext> outbox,
     ILogger<TagsUnitOfWork> logger) : IUnitOfWork
