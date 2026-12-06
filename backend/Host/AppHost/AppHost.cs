@@ -13,7 +13,7 @@ var rabbitMq = builder.AddRabbitMQ("rabbitmq")
     .WithDataVolume(isReadOnly: false)
     .WithManagementPlugin();
 
-var api = builder.AddProject<Projects.Conduit_Host_WebApi>("api")
+var api = builder.AddDotnetProject("api", "../WebApi/Conduit.Host.WebApi.csproj")
     .WithEnvironment("DATABASE_PROVIDER", "postgresql")
     .WithHttpsEndpoint()
     .WithReference(conduitDb)
