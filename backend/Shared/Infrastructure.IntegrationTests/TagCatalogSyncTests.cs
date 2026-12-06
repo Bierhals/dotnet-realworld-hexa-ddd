@@ -12,7 +12,6 @@ using Conduit.Articles.Infrastructure.Persistence;
 using Conduit.Tags.Core.Application;
 using Conduit.Tags.Core.Infrastructure;
 using Conduit.Tags.Core.Infrastructure.Persistence;
-using JasperFx.CodeGeneration.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -61,7 +60,6 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
             options.PersistMessagesWithSqlite(ConnectionString);
             options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
             options.Durability.MessageIdentity = MessageIdentity.IdAndDestination;
-            options.ServiceLocationPolicy = ServiceLocationPolicy.AllowedButWarn;
             options.Policies.AutoApplyTransactions();
             options.Policies.UseDurableLocalQueues();
 
@@ -168,6 +166,28 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
             .Select(_ => Task.Run(() => SendWithoutTrackingAsync(new ArticlePublished(Snapshot(revision: 1, "dragons")))))));
 
         (await CatalogAsync()).ShouldBe(new Dictionary<string, int> { ["dragons"] = articles });
+    }
+
+    [Fact]
+    public async Task Two_edits_that_start_from_the_same_state_cannot_both_be_saved()
+    {
+        await PublishAsync("Dragons", "dragons");
+        using var firstScope = _host.Services.CreateScope();
+        using var secondScope = _host.Services.CreateScope();
+        var first = await FindAsync(firstScope.ServiceProvider.GetRequiredService<IArticlesRepository>(), "dragons");
+        var second = await FindAsync(secondScope.ServiceProvider.GetRequiredService<IArticlesRepository>(), "dragons");
+        first.Edit(Author, ArticleTitle.Create("Dragons, first edit").Value, description: null, body: null, tagNames: null, DateTime.UtcNow);
+        second.Edit(Author, ArticleTitle.Create("Dragons, second edit").Value, description: null, body: null, tagNames: null, DateTime.UtcNow);
+
+        await _host.TrackActivity().Timeout(TimeSpan.FromSeconds(30)).ExecuteAndWaitAsync((Func<IMessageContext, Task>)(async _ =>
+            await firstScope.ServiceProvider.GetRequiredService<ArticlesUnitOfWork>()
+                .SaveChangesAsync(TestContext.Current.CancellationToken)));
+        var save = async () => await secondScope.ServiceProvider.GetRequiredService<ArticlesUnitOfWork>()
+            .SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Both started from revision 1. Had the second one been saved, both would have announced
+        // revision 2 with different content, and a receiver would keep whichever came first.
+        await save.ShouldThrowAsync<DbUpdateConcurrencyException>();
     }
 
     private static ArticleSnapshot Snapshot(int revision, params string[] tagNames) =>

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Conduit.Tags.Core.Domain;
-using Conduit.Tags.Core.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

@@ -6,7 +6,10 @@ using Conduit.Shared.Application.Cqrs;
 using Conduit.Tags.Core.Application.Commands.RemoveArticleTags;
 using Conduit.Tags.Core.Application.Commands.UpdateArticleTags;
 using ErrorOr;
+using Microsoft.EntityFrameworkCore;
 using Wolverine.Attributes;
+using Wolverine.ErrorHandling;
+using Wolverine.Runtime.Handlers;
 
 namespace Conduit.Tags.Core.Infrastructure.EventHandling;
 
@@ -27,6 +30,25 @@ public sealed class ArticleEventsHandler(
     ICommandHandler<UpdateArticleTagsCommand> updateArticleTags,
     ICommandHandler<RemoveArticleTagsCommand> removeArticleTags)
 {
+    // Articles that share a popular tag are handled at the same time and race for its reference
+    // count, and the first articles with a new tag race to create it. Whoever loses fails with a
+    // concurrency conflict or a unique violation and has to start over against the new state, which
+    // takes more rounds the more of them there are. The host's general policy of three retries is
+    // too few for that, so these handlers get a longer ladder of their own before a message is
+    // given up on and dead-lettered.
+    public static void Configure(HandlerChain chain) =>
+        chain.OnException<DbUpdateException>().RetryWithCooldown(
+            TimeSpan.FromMilliseconds(25),
+            TimeSpan.FromMilliseconds(50),
+            TimeSpan.FromMilliseconds(100),
+            TimeSpan.FromMilliseconds(150),
+            TimeSpan.FromMilliseconds(250),
+            TimeSpan.FromMilliseconds(400),
+            TimeSpan.FromMilliseconds(600),
+            TimeSpan.FromMilliseconds(900),
+            TimeSpan.FromMilliseconds(1300),
+            TimeSpan.FromMilliseconds(2000));
+
     public async Task Handle(ArticlePublished message, CancellationToken cancellationToken) =>
         await Update(message.Article, cancellationToken);
 

@@ -45,7 +45,11 @@ public sealed class ArticleConfiguration : IEntityTypeConfiguration<Article>
 
         builder.Property(article => article.CreatedAtUtc).IsRequired();
         builder.Property(article => article.UpdatedAtUtc).IsRequired();
-        builder.Property(article => article.Revision).IsRequired();
+
+        // Two changes to one article that start from the same state must not both succeed: they would
+        // announce the same revision with different content, and receivers keep whichever they see
+        // first. The second one fails and has to start over.
+        builder.Property(article => article.Revision).IsRequired().IsConcurrencyToken();
 
         // A tag on an article is just a name, so the aggregate holds plain tag names and the
         // mapping - not the domain - is what spreads them over their own table.
