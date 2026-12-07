@@ -15,8 +15,8 @@ public static class ArticlesPersistenceServiceCollectionExtensions
         this IServiceCollection services,
         Action<DbContextOptionsBuilder> configureDbContext)
     {
-        // Registers the context and wires Wolverine's outbox into it, so that domain events can be
-        // staged in the same transaction as the article change that raised them.
+        // Registers the context and wires Wolverine's outbox into it, so that integration events
+        // can be staged in the same transaction as the article change they announce.
         services.AddDbContextWithWolverineIntegration<ArticlesDbContext>(configureDbContext);
 
         services.AddScoped<IArticlesRepository, ArticlesRepository>();

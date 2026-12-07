@@ -14,8 +14,8 @@ public static class IdentityPersistenceServiceCollectionExtensions
         this IServiceCollection services,
         Action<DbContextOptionsBuilder> configureDbContext)
     {
-        // Registers the context and wires Wolverine's outbox into it, so that domain events can be
-        // staged in the same transaction as the user change that raised them.
+        // Registers the context and wires Wolverine's outbox into it, so that integration events
+        // can be staged in the same transaction as the user change they announce.
         services.AddDbContextWithWolverineIntegration<IdentityDbContext>(configureDbContext);
 
         services.AddScoped<IUsersRepository, UsersRepository>();

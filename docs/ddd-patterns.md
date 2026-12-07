@@ -167,7 +167,7 @@ public abstract class AggregateRoot<TId> : Entity<TId>
     protected AggregateRoot() { }
     protected AggregateRoot(TId id) : base(id) { }
 
-    protected void RaiseDomainEvent(IDomainEvent domainEvent) => _domainEvents.Add(domainEvent);
+    protected void AddDomainEvent(IDomainEvent domainEvent) => _domainEvents.Add(domainEvent);
     public void ClearDomainEvents() => _domainEvents.Clear();
 }
 ```
@@ -188,7 +188,7 @@ public sealed class Article : AggregateRoot<ArticleId>
         if (statusCheck.IsError) return statusCheck.Errors;
 
         Status = ArticleStatus.Published;
-        RaiseDomainEvent(new ArticlePublished(Id, AuthorId));
+        AddDomainEvent(new ArticlePublishedDomainEvent(State()));
         return Result.Success;
     }
 }
@@ -237,7 +237,10 @@ after a successful aggregate change.
 - Shared technical infrastructure (`Id`, `OccurredOnUtc`) lives in an
   `abstract record DomainEvent` — inheritance on records is unproblematic
   here, because domain events are never compared across types.
-- Names are in past tense (`ArticlePublished`, not `ArticlePublishedEvent`).
+- Names are in past tense with a `DomainEvent` suffix
+  (`ArticlePublishedDomainEvent`). The suffix keeps them apart from the
+  integration events of the same name in `Contracts.Events`
+  (`ArticlePublished`).
 - Organization: a dedicated `Events/` subfolder per aggregate.
 
 ```csharp
@@ -253,43 +256,14 @@ public abstract record DomainEvent : IDomainEvent
     public DateTime OccurredOnUtc { get; } = DateTime.UtcNow;
 }
 
-public sealed record ArticlePublished(ArticleId ArticleId, PersonId AuthorId) : DomainEvent;
+public sealed record ArticlePublishedDomainEvent(ArticleState Article) : DomainEvent;
 ```
 
-**Processing (Outbox pattern)**
-1. A `SavingChangesInterceptor` collects events from the `ChangeTracker`
-   **before** `SaveChanges()` and writes them as `OutboxMessage` rows in the
-   same DB transaction → atomic delivery guarantee.
-2. A background process (polling, or Postgres `LISTEN`/`NOTIFY`) reads the
-   outbox and calls the `DomainEventDispatcher`.
-3. This flow is **completely invisible to the Application layer** — a
-   command handler just calls `IUnitOfWork.CommitAsync()` and knows nothing
-   about the outbox mechanism behind it.
-4. Exception: if a synchronous side effect is strictly required before the
-   response is sent, that is solved explicitly via a separate
-   `IDomainEventPublisher` called from the Application handler — **not**
-   via the outbox path.
-
-```csharp
-public sealed class DomainEventDispatcher
-{
-    private readonly IServiceProvider _sp;
-    public DomainEventDispatcher(IServiceProvider sp) => _sp = sp;
-
-    public async Task DispatchAsync(IEnumerable<IDomainEvent> events, CancellationToken ct)
-    {
-        foreach (var domainEvent in events)
-        {
-            var handlerType = typeof(IDomainEventHandler<>).MakeGenericType(domainEvent.GetType());
-            foreach (var handler in _sp.GetServices(handlerType))
-            {
-                var method = handlerType.GetMethod("Handle")!;
-                await (Task)method.Invoke(handler, new object[] { domainEvent, ct })!;
-            }
-        }
-    }
-}
-```
+**Processing:** domain events stay in memory. When the unit of work saves,
+the module translates them into integration events, and only those go into
+the outbox, in the same transaction as the change. The Application layer only
+calls `IUnitOfWork.SaveChangesAsync()`. Details in
+[Domain Events](domain-events.md).
 
 ## 5. Business Rule
 

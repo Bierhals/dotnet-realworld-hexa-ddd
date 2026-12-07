@@ -68,6 +68,7 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
 
             options.AddArticlesMessaging(useRabbitMq: false)
                 .AddTagsMessaging(useRabbitMq: false);
+
         });
 
         _host = builder.Build();

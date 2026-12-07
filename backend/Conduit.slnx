@@ -33,6 +33,7 @@
   <Folder Name="/Shared/">
     <Project Path="Shared/Application/Conduit.Shared.Application.csproj" />
     <Project Path="Shared/Application.UnitTests/Conduit.Shared.Application.UnitTests.csproj" />
+    <Project Path="Shared/Contracts/Conduit.Shared.Contracts.csproj" />
     <Project Path="Shared/Domain/Conduit.Shared.Domain.csproj" />
     <Project Path="Shared/Domain.UnitTests/Conduit.Shared.Domain.UnitTests.csproj" />
     <Project Path="Shared/Infrastructure/Conduit.Shared.Infrastructure.csproj" />

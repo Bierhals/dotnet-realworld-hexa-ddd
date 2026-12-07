@@ -16,7 +16,7 @@ and is kept **separate** from Domain Event dispatch:
 | Number of handlers | 0 to N | exactly 1 | exactly 1 |
 | Timing | after a successful aggregate change | entry point of a use case | entry point of a use case |
 | Return value | none (fire-and-forget) | `ErrorOr<Success>` / `ErrorOr<T>` | `ErrorOr<T>` |
-| Delivery | via Outbox, potentially async/delayed | synchronous, within the transaction | synchronous, usually read-only |
+| Delivery | in memory; translated into integration events at save time ([Domain Events](domain-events.md)) | synchronous, within the transaction | synchronous, usually read-only |
 
 They are kept as separate interfaces and dispatch paths because of these
 differing characteristics (cardinality, timing, error handling), even though
@@ -69,23 +69,19 @@ public sealed class PublishArticleCommandHandler : ICommandHandler<PublishArticl
 
     public async Task<ErrorOr<PublishArticleResult>> Handle(PublishArticleCommand command, CancellationToken ct)
     {
-        await _unitOfWork.BeginTransactionAsync(ct);
-
         var article = await _articleRepository.GetByIdAsync(new ArticleId(command.ArticleId), ct);
         if (article is null)
         {
-            await _unitOfWork.RollbackAsync(ct);
             return Error.NotFound("Article.NotFound", "Article was not found.");
         }
 
         var result = article.Publish();
         if (result.IsError)
         {
-            await _unitOfWork.RollbackAsync(ct);
             return result.Errors;
         }
 
-        await _unitOfWork.CommitAsync(ct); // outbox write happens here automatically, invisibly
+        await _unitOfWork.SaveChangesAsync(ct); // integration events go into the outbox here, invisibly
         return article.ToPublishResult(); // mapping to DTO, see §2 below
     }
 }
@@ -128,24 +124,23 @@ or an API consumer.
   {
       public async Task<ErrorOr<TResponse>> Handle(TCommand command, CancellationToken ct)
       {
-          await unitOfWork.BeginTransactionAsync(ct);
+          await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
           var result = await inner.Handle(command, ct);
           if (result.IsError)
           {
-              await unitOfWork.RollbackAsync(ct);
+              await transaction.RollbackAsync(ct);
               return result.Errors;
           }
-          await unitOfWork.CommitAsync(ct);
+          await unitOfWork.SaveChangesAsync(ct);
+          await transaction.CommitAsync(ct);
           return result;
       }
   }
   ```
 
-- **Interceptor** — EF Core's `SaveChangesInterceptor` is used to collect
-  Domain Events from the `ChangeTracker` before `SaveChanges()` and turn them
-  into Outbox rows (see [DDD Patterns §4](ddd-patterns.md#4-domain-event)) — a
-  cross-cutting concern hooked into the persistence pipeline rather than
-  scattered across every repository/handler.
+- **Interceptor** — EF Core's `SaveChangesInterceptor` is deliberately **not**
+  used for domain events: Wolverine's outbox has to wrap the save, and an
+  interceptor runs inside it (see [Domain Events](domain-events.md)).
 - **Strategy** — used wherever a behavior needs to be swappable at runtime or
   per-configuration without an `if/switch` inside Domain/Application code
   (e.g. a pluggable password-hashing or token-generation strategy behind an
@@ -176,6 +171,6 @@ or an API consumer.
 ## Further Reading
 
 - Martin Fowler, [*Mediator*](https://martinfowler.com/eaaDev/EventMediator.html) and [*Decorator*](https://en.wikipedia.org/wiki/Decorator_pattern) — the generic pattern descriptions behind [§3](#3-further-patterns).
-- Microsoft Learn, [*EF Core: SaveChanges interceptors*](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/interceptors) — the interception mechanism used for the Outbox flow.
+- Microsoft Learn, [*EF Core: SaveChanges interceptors*](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/interceptors) — the interception mechanism, and why it does not fit the outbox flow (see [§3](#3-further-patterns)).
 - Refactoring Guru, [*Design Patterns catalogue*](https://refactoring.guru/design-patterns) — reference catalogue for Mediator, Decorator, and Strategy.
 - [ErrorOr](https://github.com/amantinband/error-or) — the library used throughout for `ErrorOr<T>` return values.

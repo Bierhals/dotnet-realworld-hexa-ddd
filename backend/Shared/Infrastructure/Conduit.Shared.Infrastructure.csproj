@@ -6,6 +6,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Application/Conduit.Shared.Application.csproj" />
+    <ProjectReference Include="../Contracts/Conduit.Shared.Contracts.csproj" />
     <ProjectReference Include="../Domain/Conduit.Shared.Domain.csproj" />
   </ItemGroup>
 

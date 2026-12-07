@@ -31,6 +31,8 @@
     <!-- Tags is the consumer of the Articles integration events, so the tag sync can only be tested
          with both modules in one host. -->
     <ProjectReference Include="../../Modules/Tags/Core/Conduit.Tags.Core.csproj" />
+    <!-- Identity only takes part in the messaging architecture test. -->
+    <ProjectReference Include="../../Modules/Identity/Infrastructure/Conduit.Identity.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

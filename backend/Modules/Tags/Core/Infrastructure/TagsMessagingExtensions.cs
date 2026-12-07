@@ -1,3 +1,4 @@
+using Conduit.Tags.Core.Application;
 using Wolverine;
 using Wolverine.RabbitMQ;
 
@@ -20,6 +21,12 @@ public static class TagsMessagingExtensions
     public static WolverineOptions AddTagsMessaging(this WolverineOptions options, bool useRabbitMq)
     {
         options.Discovery.IncludeAssembly(typeof(TagsMessagingExtensions).Assembly);
+
+        // Tags keeps all its layers in one assembly, and Wolverine would also take the command and
+        // query handlers of its Application layer for message handlers. Those are called directly,
+        // never through messaging.
+        options.Discovery.CustomizeHandlerDiscovery(query =>
+            query.Excludes.InNamespace(typeof(TagsApplicationServiceCollectionExtensions).Namespace!));
 
         if (useRabbitMq)
         {
