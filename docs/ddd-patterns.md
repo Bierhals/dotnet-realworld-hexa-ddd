@@ -167,7 +167,7 @@ public abstract class AggregateRoot<TId> : Entity<TId>
     protected AggregateRoot() { }
     protected AggregateRoot(TId id) : base(id) { }
 
-    protected void RaiseDomainEvent(IDomainEvent domainEvent) => _domainEvents.Add(domainEvent);
+    protected void AddDomainEvent(IDomainEvent domainEvent) => _domainEvents.Add(domainEvent);
     public void ClearDomainEvents() => _domainEvents.Clear();
 }
 ```
@@ -188,7 +188,7 @@ public sealed class Article : AggregateRoot<ArticleId>
         if (statusCheck.IsError) return statusCheck.Errors;
 
         Status = ArticleStatus.Published;
-        RaiseDomainEvent(new ArticlePublished(Id, AuthorId));
+        AddDomainEvent(new ArticlePublishedDomainEvent(Id, AuthorId));
         return Result.Success;
     }
 }
@@ -237,7 +237,10 @@ after a successful aggregate change.
 - Shared technical infrastructure (`Id`, `OccurredOnUtc`) lives in an
   `abstract record DomainEvent` — inheritance on records is unproblematic
   here, because domain events are never compared across types.
-- Names are in past tense (`ArticlePublished`, not `ArticlePublishedEvent`).
+- Names are in past tense with a `DomainEvent` suffix
+  (`ArticlePublishedDomainEvent`). The suffix keeps them apart from the
+  integration events of the same name in `Contracts.Events`
+  (`ArticlePublished`).
 - Organization: a dedicated `Events/` subfolder per aggregate.
 
 ```csharp
@@ -249,47 +252,30 @@ public interface IDomainEvent
 
 public abstract record DomainEvent : IDomainEvent
 {
-    public Guid Id { get; } = Guid.NewGuid();
-    public DateTime OccurredOnUtc { get; } = DateTime.UtcNow;
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public DateTime OccurredOnUtc { get; init; } = DateTime.UtcNow;
 }
 
-public sealed record ArticlePublished(ArticleId ArticleId, PersonId AuthorId) : DomainEvent;
+public sealed record ArticlePublishedDomainEvent(ArticleId ArticleId, PersonId AuthorId) : DomainEvent;
 ```
 
-**Processing (Outbox pattern)**
-1. A `SavingChangesInterceptor` collects events from the `ChangeTracker`
-   **before** `SaveChanges()` and writes them as `OutboxMessage` rows in the
-   same DB transaction → atomic delivery guarantee.
-2. A background process (polling, or Postgres `LISTEN`/`NOTIFY`) reads the
-   outbox and calls the `DomainEventDispatcher`.
-3. This flow is **completely invisible to the Application layer** — a
-   command handler just calls `IUnitOfWork.CommitAsync()` and knows nothing
-   about the outbox mechanism behind it.
-4. Exception: if a synchronous side effect is strictly required before the
-   response is sent, that is solved explicitly via a separate
-   `IDomainEventPublisher` called from the Application handler — **not**
-   via the outbox path.
+**Processing (translated at save time)**
+1. Domain events stay **in memory**. They are never persisted and never sent
+   as messages, so their types are free to change with the domain model.
+2. When the unit of work saves, it collects the events from the
+   `ChangeTracker` and lets the module translate them into **integration
+   events** (`{Module}.Contracts.Events`). A domain event without a
+   translation stays inside the module.
+3. Only the integration events go into Wolverine's outbox, in the **same
+   transaction** as the change → atomic delivery guarantee. Wolverine
+   delivers them after the commit, at least once.
+4. This flow is **completely invisible to the Application layer** — a
+   command handler just calls `IUnitOfWork.SaveChangesAsync()` and knows
+   nothing about translation or the outbox behind it.
 
-```csharp
-public sealed class DomainEventDispatcher
-{
-    private readonly IServiceProvider _sp;
-    public DomainEventDispatcher(IServiceProvider sp) => _sp = sp;
-
-    public async Task DispatchAsync(IEnumerable<IDomainEvent> events, CancellationToken ct)
-    {
-        foreach (var domainEvent in events)
-        {
-            var handlerType = typeof(IDomainEventHandler<>).MakeGenericType(domainEvent.GetType());
-            foreach (var handler in _sp.GetServices(handlerType))
-            {
-                var method = handlerType.GetMethod("Handle")!;
-                await (Task)method.Invoke(handler, new object[] { domainEvent, ct })!;
-            }
-        }
-    }
-}
-```
+The details, the guarantees, and two possible extensions (synchronous
+in-module handlers in the same transaction, asynchronous in-module actions
+through the outbox) are described in [Domain Events](domain-events.md).
 
 ## 5. Business Rule
 

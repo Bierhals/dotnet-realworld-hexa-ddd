@@ -14,8 +14,8 @@ public static class TagsPersistenceServiceCollectionExtensions
         this IServiceCollection services,
         Action<DbContextOptionsBuilder> configureDbContext)
     {
-        // Registers the context and wires Wolverine's outbox into it, so that domain events can be
-        // staged in the same transaction as the tag change that raised them.
+        // Registers the context and wires Wolverine's outbox into it, so that integration events
+        // can be staged in the same transaction as the tag change they announce.
         services.AddDbContextWithWolverineIntegration<TagsDbContext>(configureDbContext);
 
         services.AddScoped<ITagsRepository, TagsRepository>();

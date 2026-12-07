@@ -68,6 +68,13 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
 
             options.AddArticlesMessaging(useRabbitMq: false)
                 .AddTagsMessaging(useRabbitMq: false);
+
+            // Wolverine also scans the test assembly itself. The recording handler there would be a
+            // second handler for ArticlePublished and turn the Tags handler into a sticky one that
+            // InvokeAsync can no longer reach.
+            options.Discovery.CustomizeHandlerDiscovery(query =>
+                query.Excludes.WithCondition(
+                    nameof(RecordingArticlePublishedHandler), type => type == typeof(RecordingArticlePublishedHandler)));
         });
 
         _host = builder.Build();

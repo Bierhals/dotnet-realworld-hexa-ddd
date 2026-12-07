@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Conduit.Articles.Contracts.Events;
 using Conduit.Articles.Domain;
-using Conduit.Articles.Domain.Events;
 using Conduit.Articles.Domain.ValueObjects;
+using Conduit.Articles.Infrastructure.Messaging;
 using Conduit.Articles.Infrastructure.Persistence;
 using Conduit.Shared.Infrastructure.Messaging;
 using Microsoft.EntityFrameworkCore;
@@ -23,10 +25,11 @@ namespace Conduit.Shared.Infrastructure.IntegrationTests;
 
 /// <summary>
 /// Covers the path every module takes when it saves an aggregate: the domain events it raised are
-/// committed together with the change and then delivered to their handlers out of band.
+/// translated into integration events, which are committed together with the change and then
+/// delivered to their handlers out of band. The domain events themselves never leave memory.
 /// </summary>
 [Collection(WolverineHostCollection.Name)]
-public sealed class DomainEventPublishingTests : IAsyncLifetime
+public sealed class IntegrationEventPublishingTests : IAsyncLifetime
 {
     // Wolverine does not support in-memory SQLite for durable messaging, so the store has to be a
     // real file.
@@ -59,7 +62,7 @@ public sealed class DomainEventPublishingTests : IAsyncLifetime
 
             // Only this assembly's handlers - the module's own handlers would add noise the
             // assertions below don't care about.
-            options.Discovery.IncludeAssembly(typeof(DomainEventPublishingTests).Assembly);
+            options.Discovery.IncludeAssembly(typeof(IntegrationEventPublishingTests).Assembly);
         });
 
         _host = builder.Build();
@@ -85,27 +88,60 @@ public sealed class DomainEventPublishingTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Saving_an_aggregate_delivers_the_domain_event_it_raised_to_a_handler()
+    public async Task Saving_an_aggregate_delivers_the_integration_event_translated_from_its_domain_event()
     {
         // Arrange
         var article = ArticleBuilder.Published("A durable article");
-        var raisedEvent = (ArticlePublishedDomainEvent)article.DomainEvents[0];
 
         // Act
         await _host.TrackActivity().ExecuteAndWaitAsync(_ => SaveAsync(article));
 
         // Assert
         var handled = RecordingArticlePublishedHandler.Handled.ShouldHaveSingleItem();
-        handled.Article.ArticleId.ShouldBe(article.Id.Value);
-
-        // The event survives the round trip through the outbox unchanged. Without the init
-        // accessors on DomainEvent these would be a fresh Guid and "whenever it was read".
-        handled.Id.ShouldBe(raisedEvent.Id);
-        handled.OccurredOnUtc.ShouldBe(raisedEvent.OccurredOnUtc);
+        handled.Article.Id.ShouldBe(article.Id.Value);
+        handled.Article.Title.ShouldBe("A durable article");
     }
 
     [Fact]
-    public async Task An_aggregate_forgets_its_domain_events_once_they_have_been_published()
+    public async Task Domain_events_never_become_messages()
+    {
+        // Arrange
+        var article = ArticleBuilder.Published("Stays in memory");
+
+        // Act
+        var session = await _host.TrackActivity().ExecuteAndWaitAsync(_ => SaveAsync(article));
+
+        // Assert - the only message that went out is the integration event
+        var messages = session.AllRecordsInOrder()
+            .Select(record => record.Message)
+            .Where(message => message is not null)
+            .ToArray();
+
+        messages.ShouldNotBeEmpty();
+        messages.ShouldAllBe(message => message is ArticlePublished);
+    }
+
+    [Fact]
+    public async Task A_module_without_translations_saves_its_change_and_publishes_nothing()
+    {
+        // Arrange
+        var article = ArticleBuilder.Published("Nobody hears of it");
+
+        // Act
+        var session = await _host.TrackActivity().ExecuteAndWaitAsync(_ => SaveWithoutTranslationsAsync(article));
+
+        // Assert
+        session.AllRecordsInOrder().ShouldBeEmpty();
+        article.DomainEvents.ShouldBeEmpty();
+
+        using var verifyScope = _host.Services.CreateScope();
+        var verifyContext = verifyScope.ServiceProvider.GetRequiredService<ArticlesDbContext>();
+        (await verifyContext.Articles.AnyAsync(a => a.Id == article.Id, TestContext.Current.CancellationToken))
+            .ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task An_aggregate_forgets_its_domain_events_once_they_have_been_translated()
     {
         // Arrange
         var article = ArticleBuilder.Published("Published exactly once");
@@ -120,11 +156,11 @@ public sealed class DomainEventPublishingTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_save_that_fails_delivers_no_domain_event()
+    public async Task A_save_that_fails_delivers_no_integration_event()
     {
         // Arrange - make the write fail for a reason the aggregate knows nothing about. Dropping
         // the table is blunt, but it is the failure the guarantee is about: the change did not
-        // reach the database, so the event it raised must not reach a handler either.
+        // reach the database, so the event announcing it must not reach a handler either.
         using (var scope = _host.Services.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<ArticlesDbContext>();
@@ -173,6 +209,19 @@ public sealed class DomainEventPublishingTests : IAsyncLifetime
         await PublishAsync(scope, context);
     }
 
+    private async Task SaveWithoutTranslationsAsync(Article article)
+    {
+        using var scope = _host.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ArticlesDbContext>();
+        context.Articles.Add(article);
+
+        var outbox = scope.ServiceProvider.GetRequiredService<IDbContextOutbox<ArticlesDbContext>>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<IntegrationEventPublishingTests>>();
+
+        await outbox.SaveChangesAndPublishIntegrationEventsAsync(
+            context, logger, TestContext.Current.CancellationToken);
+    }
+
     private async Task UpdateAsync(Article article)
     {
         using var scope = _host.Services.CreateScope();
@@ -185,10 +234,10 @@ public sealed class DomainEventPublishingTests : IAsyncLifetime
     private static Task PublishAsync(IServiceScope scope, ArticlesDbContext context)
     {
         var outbox = scope.ServiceProvider.GetRequiredService<IDbContextOutbox<ArticlesDbContext>>();
-        var logger = scope.ServiceProvider.GetRequiredService<ILogger<DomainEventPublishingTests>>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<IntegrationEventPublishingTests>>();
 
-        return outbox.SaveChangesAndPublishDomainEventsAsync(
-            context, logger, TestContext.Current.CancellationToken);
+        return outbox.SaveChangesAndPublishIntegrationEventsAsync(
+            context, ArticlesIntegrationEventTranslator.Translate, logger, TestContext.Current.CancellationToken);
     }
 }
 
@@ -212,7 +261,7 @@ public sealed class RecordingArticlePublishedHandler
 {
     private static int _attempts;
 
-    public static List<ArticlePublishedDomainEvent> Handled { get; } = [];
+    public static List<ArticlePublished> Handled { get; } = [];
 
     public static int Attempts => _attempts;
 
@@ -226,7 +275,7 @@ public sealed class RecordingArticlePublishedHandler
         FailUntilAttempt = 0;
     }
 
-    public void Handle(ArticlePublishedDomainEvent domainEvent)
+    public void Handle(ArticlePublished message)
     {
         var attempt = Interlocked.Increment(ref _attempts);
 
@@ -237,7 +286,7 @@ public sealed class RecordingArticlePublishedHandler
 
         lock (Handled)
         {
-            Handled.Add(domainEvent);
+            Handled.Add(message);
         }
     }
 }

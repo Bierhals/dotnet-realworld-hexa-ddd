@@ -216,6 +216,12 @@ consuming module reaching into the other module's data.
 public record ArticlePublished(Guid ArticleId, Guid AuthorId);
 ```
 
+The owning module never publishes its domain events. Its unit of work
+translates them into integration events while it saves, and only those go
+into the outbox, in the same transaction as the change. Domain events stay in
+memory. See [Domain Events](domain-events.md) for the flow and its
+guarantees.
+
 The same rule as above applies to the handler on the consuming side: it is a
 driving adapter (comparable to `Api`, just triggered by an event instead of an
 HTTP request), so it lives in the consuming module's `Infrastructure` (or a
@@ -416,9 +422,12 @@ articles.
   aggregate's own lifecycle (set on create/edit, deleted when the article is
   deleted). **Tags** owns only the `Tag` catalog itself and keeps it in step
   with the articles asynchronously, through event-carried state transfer:
-  - **Articles** raises `ArticlePublished`, `ArticleEdited` and `ArticleDeleted`
-    domain events and translates them into integration events of the same
-    names (`Articles.Contracts.Events`). The first two carry an
+  - **Articles** raises `ArticlePublishedDomainEvent`, `ArticleEditedDomainEvent`
+    and `ArticleDeletedDomainEvent`. Its unit of work translates them while it
+    saves into the integration events `ArticlePublished`, `ArticleEdited` and
+    `ArticleDeleted` (`Articles.Contracts.Events`), which go into the outbox
+    in the same transaction as the article change (see
+    [Domain Events](domain-events.md)). The first two carry an
     `ArticleSnapshot` - the whole public state of the article (everything but
     the body) and its `Revision`; the last carries the id and the revision of
     the deletion. They never say what changed.
