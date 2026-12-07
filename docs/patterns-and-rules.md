@@ -13,16 +13,15 @@ and is kept **separate** from Domain Event dispatch:
 
 | | Domain Event | Command | Query |
 |---|---|---|---|
-| Number of handlers | 0 to N (via the integration events it is translated into) | exactly 1 | exactly 1 |
+| Number of handlers | 0 to N | exactly 1 | exactly 1 |
 | Timing | after a successful aggregate change | entry point of a use case | entry point of a use case |
 | Return value | none (fire-and-forget) | `ErrorOr<Success>` / `ErrorOr<T>` | `ErrorOr<T>` |
-| Delivery | in memory; translated into integration events at save time, which go through the outbox and are delivered after the commit | synchronous, within the transaction | synchronous, usually read-only |
+| Delivery | in memory; translated into integration events at save time ([Domain Events](domain-events.md)) | synchronous, within the transaction | synchronous, usually read-only |
 
 They are kept as separate interfaces and dispatch paths because of these
 differing characteristics (cardinality, timing, error handling), even though
 both share the underlying principle of "one interface per message type,
-handler resolved via DI". How domain events are processed is described in
-[Domain Events](domain-events.md).
+handler resolved via DI".
 
 **Implementation**
 
@@ -143,13 +142,8 @@ or an API consumer.
   ```
 
 - **Interceptor** — EF Core's `SaveChangesInterceptor` is deliberately **not**
-  used to process Domain Events. An interceptor runs *inside*
-  `SaveChanges()` and cannot wrap it, but Wolverine's outbox has to own the
-  save so that the change and the outgoing integration events commit in one
-  transaction. The unit of work does this instead, through one shared helper
-  (see [Domain Events](domain-events.md)) — still a cross-cutting concern
-  hooked into the persistence pipeline rather than scattered across every
-  repository/handler.
+  used for domain events: Wolverine's outbox has to wrap the save, and an
+  interceptor runs inside it (see [Domain Events](domain-events.md)).
 - **Strategy** — used wherever a behavior needs to be swappable at runtime or
   per-configuration without an `if/switch` inside Domain/Application code
   (e.g. a pluggable password-hashing or token-generation strategy behind an

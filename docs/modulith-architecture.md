@@ -213,22 +213,18 @@ consuming module reaching into the other module's data.
 
 ```csharp
 // Articles.Contracts.Events
-public record ArticlePublished(Guid ArticleId, Guid AuthorId);
+public sealed record ArticlePublished(ArticleSnapshot Article) : IIntegrationEvent;
 ```
 
-The owning module never publishes its domain events. Its unit of work
-translates them into integration events while it saves, and only those go
-into the outbox, in the same transaction as the change. Domain events stay in
-memory. See [Domain Events](domain-events.md) for the flow and its
-guarantees.
+Domain events never leave their module: the unit of work translates them into
+integration events while it saves (see [Domain Events](domain-events.md)).
 
 The same rule as above applies to the handler on the consuming side: it is a
 driving adapter (comparable to `Api`, just triggered by an event instead of an
-HTTP request), so it lives in the consuming module's `Infrastructure` (or a
-dedicated `Integration` folder next to it), and its only job is translating
-the event into a call against the consuming module's own `Application`
-command/use case. `Application` itself is never given the other module's
-event type directly.
+HTTP request), so it lives in the consuming module's
+`Infrastructure/Messaging/`, and its only job is calling a command/use case of
+the consuming module's own `Application`. `Application` itself is never given
+the other module's event type directly.
 
 ### Naming conventions
 
@@ -422,12 +418,9 @@ articles.
   aggregate's own lifecycle (set on create/edit, deleted when the article is
   deleted). **Tags** owns only the `Tag` catalog itself and keeps it in step
   with the articles asynchronously, through event-carried state transfer:
-  - **Articles** raises `ArticlePublishedDomainEvent`, `ArticleEditedDomainEvent`
-    and `ArticleDeletedDomainEvent`. Its unit of work translates them while it
-    saves into the integration events `ArticlePublished`, `ArticleEdited` and
-    `ArticleDeleted` (`Articles.Contracts.Events`), which go into the outbox
-    in the same transaction as the article change (see
-    [Domain Events](domain-events.md)). The first two carry an
+  - **Articles** publishes the integration events `ArticlePublished`,
+    `ArticleEdited` and `ArticleDeleted` (`Articles.Contracts.Events`),
+    translated from its domain events (see [Domain Events](domain-events.md)). The first two carry an
     `ArticleSnapshot` - the whole public state of the article (everything but
     the body) and its `Revision`; the last carries the id and the revision of
     the deletion. They never say what changed.
@@ -500,8 +493,8 @@ contract boundary exists between `Article`, `Comment`, and `ArticleFavorite`.
   module's `Contracts` — never reference another module's `Contracts` from
   your own `Application` (see [§3](#3-contracts-how-modules-talk-to-each-other)).
 - **You need to react to something another module did?** Handle the
-  integration event in your `Infrastructure` (or an `Integration` folder next
-  to it) and translate it into a call against your own `Application` — never
+  integration event in your `Infrastructure/Messaging/` and call a command of
+  your own `Application` from there — never
   reference another module's `Application`/`Domain` directly, and never pass
   the raw external event straight into your `Application`.
 - **Unsure if a dependency is allowed?** Rule: only your own module's

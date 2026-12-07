@@ -981,7 +981,10 @@
         }
       },
       "conduit.articles.contracts": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Conduit.Shared.Contracts": "[1.0.0, )"
+        }
       },
       "conduit.articles.domain": {
         "type": "Project",
@@ -1004,8 +1007,36 @@
           "WolverineFx.RabbitMQ": "[6.67.0, )"
         }
       },
+      "conduit.identity.application": {
+        "type": "Project",
+        "dependencies": {
+          "Conduit.Identity.Contracts": "[1.0.0, )",
+          "Conduit.Identity.Domain": "[1.0.0, )",
+          "Conduit.Shared.Application": "[1.0.0, )",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.15, )"
+        }
+      },
       "conduit.identity.contracts": {
         "type": "Project"
+      },
+      "conduit.identity.domain": {
+        "type": "Project",
+        "dependencies": {
+          "Conduit.Shared.Domain": "[1.0.0, )"
+        }
+      },
+      "conduit.identity.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Conduit.Identity.Application": "[1.0.0, )",
+          "Conduit.Identity.Domain": "[1.0.0, )",
+          "Conduit.Shared.Application": "[1.0.0, )",
+          "Conduit.Shared.Infrastructure": "[1.0.0, )",
+          "Microsoft.EntityFrameworkCore": "[10.0.15, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, )",
+          "WolverineFx.EntityFrameworkCore": "[6.67.0, )",
+          "WolverineFx.RabbitMQ": "[6.67.0, )"
+        }
       },
       "conduit.shared.application": {
         "type": "Project",
@@ -1015,6 +1046,9 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.15, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.15, )"
         }
+      },
+      "conduit.shared.contracts": {
+        "type": "Project"
       },
       "conduit.shared.domain": {
         "type": "Project",
@@ -1026,6 +1060,7 @@
         "type": "Project",
         "dependencies": {
           "Conduit.Shared.Application": "[1.0.0, )",
+          "Conduit.Shared.Contracts": "[1.0.0, )",
           "Conduit.Shared.Domain": "[1.0.0, )",
           "ErrorOr": "[2.1.1, )",
           "Microsoft.EntityFrameworkCore": "[10.0.15, )",

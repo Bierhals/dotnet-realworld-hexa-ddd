@@ -2,16 +2,17 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Shared.Infrastructure.Messaging;
 using Conduit.Tags.Core.Application;
+using Conduit.Tags.Core.Infrastructure.Messaging;
 using Microsoft.Extensions.Logging;
 using Wolverine.EntityFrameworkCore;
 
 namespace Conduit.Tags.Core.Infrastructure.Persistence;
 
 /// <summary>
-/// Saves through Wolverine's outbox. The module publishes no integration events yet, so its domain
-/// events are dropped once the tag change is saved - see docs/domain-events.md. The DbContext
-/// itself no longer implements IUnitOfWork: Wolverine has to own the save call, and injecting the
-/// outbox into the context would be a dependency cycle.
+/// Saves through Wolverine's outbox so that the tag change and the integration events translated
+/// from its domain events commit together. The DbContext does not implement IUnitOfWork itself:
+/// Wolverine has to own the save call, and injecting the outbox into the context would be a
+/// dependency cycle.
 /// </summary>
 public sealed class TagsUnitOfWork(
     TagsDbContext context,
@@ -19,5 +20,6 @@ public sealed class TagsUnitOfWork(
     ILogger<TagsUnitOfWork> logger) : IUnitOfWork
 {
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
-        outbox.SaveChangesAndPublishIntegrationEventsAsync(context, logger, cancellationToken);
+        outbox.SaveChangesAndPublishIntegrationEventsAsync(
+            context, TagsIntegrationEventTranslator.Translate, logger, cancellationToken);
 }

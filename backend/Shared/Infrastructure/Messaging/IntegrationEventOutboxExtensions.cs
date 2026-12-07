@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Conduit.Shared.Contracts;
 using Conduit.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -19,13 +20,11 @@ public static class IntegrationEventOutboxExtensions
 {
     // The LoggerMessage source generator requires a partial class, which a static extension class
     // can't be combined with here, so the delegate-based LoggerMessage.Define API is used instead.
-    private static readonly Action<ILogger, string, DateTime, object, Exception?> LogDomainEvent =
-        LoggerMessage.Define<string, DateTime, object>(
+    private static readonly Action<ILogger, string, DateTime, string, Exception?> LogDomainEvent =
+        LoggerMessage.Define<string, DateTime, string>(
             LogLevel.Information,
             new EventId(0, "DomainEventRaised"),
             "Domain event {EventType} occurred at {OccurredOnUtc}: {DomainEvent}");
-
-    private static readonly IEnumerable<object> NoIntegrationEvents = [];
 
     /// <summary>
     /// Collects the domain events raised by the tracked aggregates, translates them into
@@ -33,9 +32,8 @@ public static class IntegrationEventOutboxExtensions
     /// single transaction.
     /// </summary>
     /// <param name="translate">
-    /// Turns one domain event into the integration events other modules may react to - none for a
-    /// domain event that is of no interest outside the module. Domain events themselves are never
-    /// persisted.
+    /// The module's translator: turns one domain event into the integration events other modules may
+    /// react to, or none for a domain event that is of no interest outside the module.
     /// </param>
     /// <remarks>
     /// Wolverine has to own the save: <c>SaveChangesAndFlushMessagesAsync</c> writes the entity
@@ -49,7 +47,7 @@ public static class IntegrationEventOutboxExtensions
     public static async Task SaveChangesAndPublishIntegrationEventsAsync<TDbContext>(
         this IDbContextOutbox<TDbContext> outbox,
         TDbContext context,
-        Func<IDomainEvent, IEnumerable<object>> translate,
+        Func<IDomainEvent, IEnumerable<IIntegrationEvent>> translate,
         ILogger logger,
         CancellationToken cancellationToken)
         where TDbContext : DbContext
@@ -64,7 +62,15 @@ public static class IntegrationEventOutboxExtensions
         {
             foreach (var domainEvent in aggregate.DomainEvents)
             {
-                LogDomainEvent(logger, domainEvent.GetType().Name, domainEvent.OccurredOnUtc, domainEvent, null);
+                if (logger.IsEnabled(LogLevel.Information))
+                {
+                    LogDomainEvent(
+                        logger,
+                        domainEvent.GetType().Name,
+                        domainEvent.OccurredOnUtc,
+                        DomainEventLogFormatter.Format(domainEvent),
+                        null);
+                }
 
                 foreach (var integrationEvent in translate(domainEvent))
                 {
@@ -79,18 +85,4 @@ public static class IntegrationEventOutboxExtensions
 
         await outbox.SaveChangesAndFlushMessagesAsync(cancellationToken);
     }
-
-    /// <summary>
-    /// The same save for a module that publishes no integration events yet: its domain events are
-    /// logged and dropped. The save still goes through the outbox, so that adding the first
-    /// integration event only takes a translation.
-    /// </summary>
-    public static Task SaveChangesAndPublishIntegrationEventsAsync<TDbContext>(
-        this IDbContextOutbox<TDbContext> outbox,
-        TDbContext context,
-        ILogger logger,
-        CancellationToken cancellationToken)
-        where TDbContext : DbContext =>
-        outbox.SaveChangesAndPublishIntegrationEventsAsync(
-            context, _ => NoIntegrationEvents, logger, cancellationToken);
 }

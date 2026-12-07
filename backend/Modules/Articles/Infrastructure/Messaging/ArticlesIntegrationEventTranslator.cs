@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Conduit.Articles.Contracts.Events;
 using Conduit.Articles.Domain.Events;
+using Conduit.Shared.Contracts;
 using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Infrastructure.Messaging;
@@ -13,7 +14,7 @@ namespace Conduit.Articles.Infrastructure.Messaging;
 /// </summary>
 public static class ArticlesIntegrationEventTranslator
 {
-    public static IEnumerable<object> Translate(IDomainEvent domainEvent) =>
+    public static IEnumerable<IIntegrationEvent> Translate(IDomainEvent domainEvent) =>
         domainEvent switch
         {
             ArticlePublishedDomainEvent published => [new ArticlePublished(ToSnapshot(published.Article))],

@@ -8,8 +8,8 @@ using Shouldly;
 namespace Conduit.Shared.Infrastructure.IntegrationTests;
 
 /// <summary>
-/// The translation is plain code without a host. It lives here because this project is the one that
-/// already covers the Articles module's messaging adapters.
+/// A plain unit test without a host. It lives in this project because Articles has no test project
+/// for its Infrastructure layer, and this one already covers the module's messaging end to end.
 /// </summary>
 public sealed class ArticlesIntegrationEventTranslatorTests
 {

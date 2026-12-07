@@ -4,6 +4,7 @@ namespace Conduit.Identity.Domain.Events;
 
 public record NewUserRegisteredDomainEvent : DomainEvent
 {
+    [PersonalData]
     public string Email { get; }
     public string Username { get; }
 

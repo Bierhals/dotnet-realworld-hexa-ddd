@@ -188,7 +188,7 @@ public sealed class Article : AggregateRoot<ArticleId>
         if (statusCheck.IsError) return statusCheck.Errors;
 
         Status = ArticleStatus.Published;
-        AddDomainEvent(new ArticlePublishedDomainEvent(Id, AuthorId));
+        AddDomainEvent(new ArticlePublishedDomainEvent(State()));
         return Result.Success;
     }
 }
@@ -252,30 +252,18 @@ public interface IDomainEvent
 
 public abstract record DomainEvent : IDomainEvent
 {
-    public Guid Id { get; init; } = Guid.NewGuid();
-    public DateTime OccurredOnUtc { get; init; } = DateTime.UtcNow;
+    public Guid Id { get; } = Guid.NewGuid();
+    public DateTime OccurredOnUtc { get; } = DateTime.UtcNow;
 }
 
-public sealed record ArticlePublishedDomainEvent(ArticleId ArticleId, PersonId AuthorId) : DomainEvent;
+public sealed record ArticlePublishedDomainEvent(ArticleState Article) : DomainEvent;
 ```
 
-**Processing (translated at save time)**
-1. Domain events stay **in memory**. They are never persisted and never sent
-   as messages, so their types are free to change with the domain model.
-2. When the unit of work saves, it collects the events from the
-   `ChangeTracker` and lets the module translate them into **integration
-   events** (`{Module}.Contracts.Events`). A domain event without a
-   translation stays inside the module.
-3. Only the integration events go into Wolverine's outbox, in the **same
-   transaction** as the change → atomic delivery guarantee. Wolverine
-   delivers them after the commit, at least once.
-4. This flow is **completely invisible to the Application layer** — a
-   command handler just calls `IUnitOfWork.SaveChangesAsync()` and knows
-   nothing about translation or the outbox behind it.
-
-The details, the guarantees, and two possible extensions (synchronous
-in-module handlers in the same transaction, asynchronous in-module actions
-through the outbox) are described in [Domain Events](domain-events.md).
+**Processing:** domain events stay in memory. When the unit of work saves,
+the module translates them into integration events, and only those go into
+the outbox, in the same transaction as the change. The Application layer only
+calls `IUnitOfWork.SaveChangesAsync()`. Details in
+[Domain Events](domain-events.md).
 
 ## 5. Business Rule
 

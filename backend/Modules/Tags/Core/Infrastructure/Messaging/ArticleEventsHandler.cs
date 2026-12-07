@@ -11,7 +11,7 @@ using Wolverine.Attributes;
 using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
 
-namespace Conduit.Tags.Core.Infrastructure.EventHandling;
+namespace Conduit.Tags.Core.Infrastructure.Messaging;
 
 /// <summary>
 /// Keeps the tag catalog in step with the articles that use its tags. A driving adapter like an

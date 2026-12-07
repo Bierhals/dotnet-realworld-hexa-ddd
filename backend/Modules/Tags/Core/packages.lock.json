@@ -338,7 +338,10 @@
         }
       },
       "conduit.articles.contracts": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Conduit.Shared.Contracts": "[1.0.0, )"
+        }
       },
       "conduit.shared.application": {
         "type": "Project",
@@ -346,6 +349,9 @@
           "Conduit.Shared.Domain": "[1.0.0, )",
           "ErrorOr": "[2.1.1, )"
         }
+      },
+      "conduit.shared.contracts": {
+        "type": "Project"
       },
       "conduit.shared.domain": {
         "type": "Project",
@@ -357,6 +363,7 @@
         "type": "Project",
         "dependencies": {
           "Conduit.Shared.Application": "[1.0.0, )",
+          "Conduit.Shared.Contracts": "[1.0.0, )",
           "Conduit.Shared.Domain": "[1.0.0, )",
           "ErrorOr": "[2.1.1, )",
           "Microsoft.EntityFrameworkCore": "[10.0.15, )",
