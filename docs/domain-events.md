@@ -59,12 +59,11 @@ integration event.
 This is done in the unit of work and not in an EF Core `SaveChangesInterceptor`
 because Wolverine has to wrap the save, and an interceptor runs inside it.
 
-### Logging and personal data
+### Logging
 
-The unit of work logs each domain event with its properties. Properties marked
-`[PersonalData]` (`Shared.Domain`) are written as `*****`. Mark email
-addresses, free text and images; pseudonymous identifiers such as usernames and
-ids stay readable.
+The unit of work logs each domain event with type, id and time at
+`Information`. The payload can hold personal data such as an email address, so
+it is only logged at `Debug`, for diagnosis.
 
 ### Adding an integration event
 

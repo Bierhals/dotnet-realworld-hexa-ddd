@@ -1,3 +1,4 @@
+using Conduit.Tags.Core.Application;
 using Wolverine;
 using Wolverine.RabbitMQ;
 
@@ -25,7 +26,7 @@ public static class TagsMessagingExtensions
         // query handlers of its Application layer for message handlers. Those are called directly,
         // never through messaging.
         options.Discovery.CustomizeHandlerDiscovery(query =>
-            query.Excludes.InNamespace("Conduit.Tags.Core.Application"));
+            query.Excludes.InNamespace(typeof(TagsApplicationServiceCollectionExtensions).Namespace!));
 
         if (useRabbitMq)
         {

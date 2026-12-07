@@ -69,23 +69,19 @@ public sealed class PublishArticleCommandHandler : ICommandHandler<PublishArticl
 
     public async Task<ErrorOr<PublishArticleResult>> Handle(PublishArticleCommand command, CancellationToken ct)
     {
-        await _unitOfWork.BeginTransactionAsync(ct);
-
         var article = await _articleRepository.GetByIdAsync(new ArticleId(command.ArticleId), ct);
         if (article is null)
         {
-            await _unitOfWork.RollbackAsync(ct);
             return Error.NotFound("Article.NotFound", "Article was not found.");
         }
 
         var result = article.Publish();
         if (result.IsError)
         {
-            await _unitOfWork.RollbackAsync(ct);
             return result.Errors;
         }
 
-        await _unitOfWork.CommitAsync(ct); // integration events go into the outbox here, invisibly
+        await _unitOfWork.SaveChangesAsync(ct); // integration events go into the outbox here, invisibly
         return article.ToPublishResult(); // mapping to DTO, see §2 below
     }
 }
@@ -128,14 +124,15 @@ or an API consumer.
   {
       public async Task<ErrorOr<TResponse>> Handle(TCommand command, CancellationToken ct)
       {
-          await unitOfWork.BeginTransactionAsync(ct);
+          await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
           var result = await inner.Handle(command, ct);
           if (result.IsError)
           {
-              await unitOfWork.RollbackAsync(ct);
+              await transaction.RollbackAsync(ct);
               return result.Errors;
           }
-          await unitOfWork.CommitAsync(ct);
+          await unitOfWork.SaveChangesAsync(ct);
+          await transaction.CommitAsync(ct);
           return result;
       }
   }

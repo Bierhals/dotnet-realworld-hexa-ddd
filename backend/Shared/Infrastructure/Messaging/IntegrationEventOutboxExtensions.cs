@@ -20,11 +20,19 @@ public static class IntegrationEventOutboxExtensions
 {
     // The LoggerMessage source generator requires a partial class, which a static extension class
     // can't be combined with here, so the delegate-based LoggerMessage.Define API is used instead.
-    private static readonly Action<ILogger, string, DateTime, string, Exception?> LogDomainEvent =
-        LoggerMessage.Define<string, DateTime, string>(
+    private static readonly Action<ILogger, string, Guid, DateTime, Exception?> LogDomainEvent =
+        LoggerMessage.Define<string, Guid, DateTime>(
             LogLevel.Information,
             new EventId(0, "DomainEventRaised"),
-            "Domain event {EventType} occurred at {OccurredOnUtc}: {DomainEvent}");
+            "Domain event {EventType} {EventId} occurred at {OccurredOnUtc}");
+
+    // The payload may hold personal data such as an email address, so it is only written when
+    // someone turns on Debug for diagnosis.
+    private static readonly Action<ILogger, string, Guid, IDomainEvent, Exception?> LogDomainEventPayload =
+        LoggerMessage.Define<string, Guid, IDomainEvent>(
+            LogLevel.Debug,
+            new EventId(1, "DomainEventPayload"),
+            "Domain event {EventType} {EventId}: {DomainEvent}");
 
     /// <summary>
     /// Collects the domain events raised by the tracked aggregates, translates them into
@@ -62,15 +70,9 @@ public static class IntegrationEventOutboxExtensions
         {
             foreach (var domainEvent in aggregate.DomainEvents)
             {
-                if (logger.IsEnabled(LogLevel.Information))
-                {
-                    LogDomainEvent(
-                        logger,
-                        domainEvent.GetType().Name,
-                        domainEvent.OccurredOnUtc,
-                        DomainEventLogFormatter.Format(domainEvent),
-                        null);
-                }
+                var eventType = domainEvent.GetType().Name;
+                LogDomainEvent(logger, eventType, domainEvent.Id, domainEvent.OccurredOnUtc, null);
+                LogDomainEventPayload(logger, eventType, domainEvent.Id, domainEvent, null);
 
                 foreach (var integrationEvent in translate(domainEvent))
                 {
