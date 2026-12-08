@@ -9,5 +9,5 @@ namespace Conduit.Identity.Application.Queries.Profile;
 public sealed class ProfileHandler(ICurrentUserAccessor currentUserAccessor, IUsersReadRepository usersReadRepository) : IQueryHandler<ProfileQuery, Profile>
 {
     public Task<ErrorOr<Profile>> Handle(ProfileQuery message, CancellationToken cancellationToken) =>
-        usersReadRepository.GetProfileAsync(message.Username, currentUserAccessor.GetCurrentUsername(), cancellationToken);
+        usersReadRepository.GetProfileAsync(message.Username, currentUserAccessor.GetCurrentUserId(), cancellationToken);
 }

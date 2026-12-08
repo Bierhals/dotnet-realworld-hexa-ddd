@@ -9,9 +9,9 @@ using ErrorOr;
 
 namespace Conduit.Identity.Application.Commands.AuthenticateUser;
 
-public sealed class AuthenticateUserHandler(IUsersRepository usersRepository, UserLoginValidator loginValidator) : ICommandHandler<AuthenticateUserCommand, string>
+public sealed class AuthenticateUserHandler(IUsersRepository usersRepository, UserLoginValidator loginValidator) : ICommandHandler<AuthenticateUserCommand, Guid>
 {
-    public Task<ErrorOr<string>> Handle(AuthenticateUserCommand message, CancellationToken cancellationToken) =>
+    public Task<ErrorOr<Guid>> Handle(AuthenticateUserCommand message, CancellationToken cancellationToken) =>
         UserEmail.Create(message.Email)
             .ThenAsync(async email =>
             {
@@ -24,6 +24,6 @@ public sealed class AuthenticateUserHandler(IUsersRepository usersRepository, Us
                 }
 
                 return loginValidator.Validate(userResult.Value, message.Password)
-                    .Then(_ => userResult.Value.Username.Value);
+                    .Then(_ => userResult.Value.Id.Value);
             });
 }

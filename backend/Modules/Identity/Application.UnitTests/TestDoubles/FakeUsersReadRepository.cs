@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -10,53 +11,57 @@ namespace Conduit.Identity.Application.UnitTests.TestDoubles;
 
 internal sealed class FakeUsersReadRepository : IUsersReadRepository
 {
-    private readonly List<User> _users = [];
-    private readonly HashSet<(string Follower, string Followed)> _follows = [];
+    private readonly Dictionary<Guid, User> _users = [];
+    private readonly HashSet<(Guid Follower, Guid Followed)> _follows = [];
 
-    public void AddUser(User user) => _users.Add(user);
-
-    public void AddFollow(string followerUsername, string followedUsername) =>
-        _follows.Add((followerUsername, followedUsername));
-
-    public Task<ErrorOr<User>> GetByUsernameAsync(string username, CancellationToken ct = default)
+    public Guid AddUser(User user)
     {
-        var user = _users.SingleOrDefault(u => u.Username == username);
-        return Task.FromResult<ErrorOr<User>>(user is null ? Error.NotFound("User.NotFound") : user);
+        var id = Guid.NewGuid();
+        _users.Add(id, user);
+        return id;
     }
 
-    public Task<ErrorOr<Profile>> GetProfileAsync(string username, string? currentUsername, CancellationToken ct = default)
+    public Guid IdOf(string username) => _users.Single(u => u.Value.Username == username).Key;
+
+    public void AddFollow(string followerUsername, string followedUsername) =>
+        _follows.Add((IdOf(followerUsername), IdOf(followedUsername)));
+
+    public Task<ErrorOr<User>> GetByIdAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult<ErrorOr<User>>(_users.TryGetValue(userId, out var user) ? user : Error.NotFound("User.NotFound"));
+
+    public Task<ErrorOr<Profile>> GetProfileAsync(string username, Guid? viewerId, CancellationToken ct = default)
     {
-        var user = _users.SingleOrDefault(u => u.Username == username);
-        if (user is null)
+        var entry = _users.SingleOrDefault(u => u.Value.Username == username);
+        if (entry.Value is null)
         {
             return Task.FromResult<ErrorOr<Profile>>(Error.NotFound("User.NotFound"));
         }
 
-        var following = currentUsername is not null && _follows.Contains((currentUsername, username));
-        return Task.FromResult<ErrorOr<Profile>>(ToProfile(user, following));
+        return Task.FromResult<ErrorOr<Profile>>(ToProfile(entry.Key, entry.Value, viewerId));
     }
 
-    public Task<IReadOnlyCollection<Profile>> GetProfilesAsync(IReadOnlyCollection<string> usernames, string? currentUsername, CancellationToken ct = default)
+    public Task<IReadOnlyDictionary<Guid, Profile>> GetProfilesAsync(IReadOnlyCollection<Guid> userIds, Guid? viewerId, CancellationToken ct = default)
     {
-        IReadOnlyCollection<Profile> profiles = [.. _users
-            .Where(u => usernames.Contains(u.Username))
-            .Select(u => ToProfile(u, currentUsername is not null && _follows.Contains((currentUsername, u.Username))))];
+        IReadOnlyDictionary<Guid, Profile> profiles = _users
+            .Where(u => userIds.Contains(u.Key))
+            .ToDictionary(u => u.Key, u => ToProfile(u.Key, u.Value, viewerId));
         return Task.FromResult(profiles);
     }
 
-    public Task<IReadOnlyCollection<string>> GetFollowedUsernamesAsync(string followerUsername, CancellationToken ct = default)
+    public Task<IReadOnlyCollection<Guid>> GetFollowedUserIdsAsync(Guid followerId, CancellationToken ct = default)
     {
-        IReadOnlyCollection<string> followed = [.. _follows
-            .Where(f => f.Follower == followerUsername)
-            .Select(f => f.Followed)];
+        IReadOnlyCollection<Guid> followed = [.. _follows.Where(f => f.Follower == followerId).Select(f => f.Followed)];
         return Task.FromResult(followed);
     }
 
-    private static Profile ToProfile(User user, bool following) => new()
+    public Task<Guid?> FindUserIdAsync(string username, CancellationToken ct = default) =>
+        Task.FromResult(_users.Where(u => u.Value.Username == username).Select(u => (Guid?)u.Key).SingleOrDefault());
+
+    private Profile ToProfile(Guid userId, User user, Guid? viewerId) => new()
     {
         Username = user.Username,
         Bio = user.Bio,
         Image = user.Image,
-        Following = following,
+        Following = viewerId is { } viewer && _follows.Contains((viewer, userId)),
     };
 }

@@ -23,7 +23,7 @@ public sealed class CommentListHandler(
             .ThenAsync(async c => await AuthorProfileResolver.ToReadModelsAsync(
                 c,
                 profileReader,
-                currentUserAccessor.GetCurrentUsername(),
+                currentUserAccessor.GetCurrentUserId(),
                 cancellationToken));
     }
 }

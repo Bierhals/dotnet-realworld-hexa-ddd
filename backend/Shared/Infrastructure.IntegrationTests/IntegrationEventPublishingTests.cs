@@ -108,7 +108,7 @@ public sealed class IntegrationEventPublishingTests : IAsyncLifetime
     {
         // Arrange - one domain event with a translation and one without
         var article = ArticleBuilder.Published("Stays in memory");
-        var favorite = ArticleFavorite.Create(article.Id, Username.Rehydrate("a-reader"));
+        var favorite = ArticleFavorite.Create(article.Id, UserId.From(Guid.NewGuid()));
 
         // Act
         var session = await _host.TrackActivity().ExecuteAndWaitAsync(_ => SaveAsync(article, favorite));
@@ -129,7 +129,7 @@ public sealed class IntegrationEventPublishingTests : IAsyncLifetime
         // Arrange
         var article = ArticleBuilder.Published("Favorited quietly");
         await _host.TrackActivity().ExecuteAndWaitAsync(_ => SaveAsync(article));
-        var favorite = ArticleFavorite.Create(article.Id, Username.Rehydrate("a-reader"));
+        var favorite = ArticleFavorite.Create(article.Id, UserId.From(Guid.NewGuid()));
 
         // Act
         var session = await _host.TrackActivity().ExecuteAndWaitAsync(_ => SaveAsync(favorite));
@@ -236,7 +236,7 @@ internal static class ArticleBuilder
 {
     public static Article Published(string title) =>
         Article.Publish(
-            Username.Rehydrate("the-author"),
+            UserId.From(Guid.NewGuid()),
             ArticleTitle.Rehydrate(title),
             ArticleDescription.Rehydrate("a description"),
             ArticleBody.Rehydrate("a body"),

@@ -40,7 +40,7 @@ public class ArticleDetailsHandlerTests
         var result = await Details("how-to-train-your-dragon");
 
         result.IsError.ShouldBeFalse();
-        result.Value.Author.Username.ShouldBe("ghost");
+        result.Value.Author.Username.ShouldBe("???");
         result.Value.Author.Bio.ShouldBeNull();
         result.Value.Author.Following.ShouldBeFalse();
     }

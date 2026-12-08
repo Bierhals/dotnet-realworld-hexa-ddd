@@ -18,11 +18,10 @@ public sealed class UnfollowUserHandler(
 {
     public Task<ErrorOr<Success>> Handle(UnfollowUserCommand message, CancellationToken cancellationToken)
     {
-        var currentUsername = currentUserAccessor.GetCurrentUsername()
+        var currentUserId = currentUserAccessor.GetCurrentUserId()
             ?? throw new UnauthorizedAccessException("No authenticated user.");
 
-        return Username.Create(currentUsername)
-            .ThenAsync(username => usersRepository.GetByUsernameAsync(username, cancellationToken))
+        return usersRepository.GetByIdAsync(UserId.From(currentUserId), cancellationToken)
             .ThenAsync(async follower =>
             {
                 var target = await Username.Create(message.Username)

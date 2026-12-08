@@ -30,7 +30,6 @@ public static class ArticlesIntegrationEventTranslator
             state.Slug,
             state.Title,
             state.Description,
-            state.Author,
             state.Tags,
             state.CreatedAtUtc,
             state.UpdatedAtUtc);

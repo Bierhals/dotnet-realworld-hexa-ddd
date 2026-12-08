@@ -32,7 +32,7 @@ public class FavoriteArticleHandlerTests
 
         result.IsError.ShouldBeFalse();
         _favorites.CountFor(article.Id).ShouldBe(1);
-        _favorites.Favorites.ShouldHaveSingleItem().Username.Value.ShouldBe("bob");
+        _favorites.Favorites.ShouldHaveSingleItem().UserId.ShouldBe(TestUsers.UserId("bob"));
         _unitOfWork.SaveCount.ShouldBe(1);
     }
 
@@ -81,7 +81,7 @@ public class FavoriteArticleHandlerTests
         await Unfavorite("how-to-train-your-dragon", user: "bob");
 
         _favorites.CountFor(article.Id).ShouldBe(1);
-        _favorites.Favorites.ShouldHaveSingleItem().Username.Value.ShouldBe("carol");
+        _favorites.Favorites.ShouldHaveSingleItem().UserId.ShouldBe(TestUsers.UserId("carol"));
     }
 
     [Fact]

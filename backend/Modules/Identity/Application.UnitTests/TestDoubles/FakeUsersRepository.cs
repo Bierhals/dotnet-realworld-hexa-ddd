@@ -16,6 +16,12 @@ internal sealed class FakeUsersRepository : IUsersRepository
 
     public void Add(User user) => _users.Add(user);
 
+    public Task<ErrorOr<User>> GetByIdAsync(UserId id, CancellationToken ct = default)
+    {
+        var user = _users.SingleOrDefault(u => u.Id == id);
+        return Task.FromResult<ErrorOr<User>>(user is null ? Error.NotFound("User.NotFound") : user);
+    }
+
     public Task<ErrorOr<User>> GetByEmailAsync(UserEmail email, CancellationToken ct = default)
     {
         var user = _users.SingleOrDefault(u => u.Email == email);

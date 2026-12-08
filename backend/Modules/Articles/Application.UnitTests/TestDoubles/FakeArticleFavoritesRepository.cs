@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Articles.Domain;
-using Conduit.Articles.Domain.ValueObjects;
 
 namespace Conduit.Articles.Application.UnitTests.TestDoubles;
 
@@ -17,17 +16,17 @@ internal sealed class FakeArticleFavoritesRepository : IArticleFavoritesReposito
 
     public void Seed(ArticleId articleId, string username)
     {
-        var favorite = ArticleFavorite.Create(articleId, Username.Create(username).Value);
+        var favorite = ArticleFavorite.Create(articleId, TestUsers.UserId(username));
         favorite.ClearDomainEvents();
         _favorites.Add(favorite);
     }
 
     public Task<ArticleFavorite?> GetAsync(
         ArticleId articleId,
-        Username username,
+        UserId userId,
         CancellationToken cancellationToken = default) =>
         Task.FromResult(_favorites.Find(favorite =>
-            favorite.ArticleId == articleId && favorite.Username == username));
+            favorite.ArticleId == articleId && favorite.UserId == userId));
 
     public void Add(ArticleFavorite favorite) => _favorites.Add(favorite);
 

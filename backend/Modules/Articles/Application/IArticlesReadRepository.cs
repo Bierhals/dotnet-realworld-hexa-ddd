@@ -14,12 +14,12 @@ public interface IArticlesReadRepository
 {
     public Task<ArticleProjection?> GetBySlugAsync(
         string slug,
-        string? viewerUsername,
+        Guid? viewerId,
         CancellationToken cancellationToken = default);
 
     public Task<ArticleProjectionPage> ListAsync(
         ArticleListFilter filter,
-        string? viewerUsername,
+        Guid? viewerId,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -41,7 +41,7 @@ public sealed record ArticleProjection(
     DateTime UpdatedAt,
     bool Favorited,
     int FavoritesCount,
-    string AuthorUsername);
+    Guid AuthorId);
 
 public sealed record ArticleProjectionPage(IReadOnlyCollection<ArticleProjection> Articles, int TotalCount);
 
@@ -50,21 +50,21 @@ public sealed record CommentProjection(
     string Body,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    string AuthorUsername);
+    Guid AuthorId);
 
 /// <summary>
-/// All filters are optional; <see cref="Authors"/> restricts the result to a set of authors and is
+/// All filters are optional; <see cref="AuthorIds"/> restricts the result to a set of authors and is
 /// what turns a listing into a personal feed.
 /// </summary>
 public sealed record ArticleListFilter
 {
     public string? Tag { get; init; }
 
-    public string? Author { get; init; }
+    public Guid? AuthorId { get; init; }
 
-    public string? FavoritedBy { get; init; }
+    public Guid? FavoritedById { get; init; }
 
-    public IReadOnlyCollection<string>? Authors { get; init; }
+    public IReadOnlyCollection<Guid>? AuthorIds { get; init; }
 
     public required int Limit { get; init; }
 

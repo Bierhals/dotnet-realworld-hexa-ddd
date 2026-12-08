@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -7,21 +8,21 @@ namespace Conduit.Articles.Application;
 
 /// <summary>
 /// Turns projections into read models by resolving their authors in a single batched lookup. An
-/// author whose profile cannot be found falls back to a bare profile carrying just the username,
-/// so a deleted account never makes an article unreadable.
+/// author id without an account falls back to <see cref="AuthorProfile.Unknown"/>, so an orphaned
+/// author never makes an article or comment unreadable.
 /// </summary>
 internal static class AuthorProfileResolver
 {
     public static async Task<IReadOnlyCollection<ArticleReadModel>> ToReadModelsAsync(
         IReadOnlyCollection<ArticleProjection> articles,
         IProfileReader profileReader,
-        string? viewerUsername,
+        Guid? viewerId,
         CancellationToken cancellationToken)
     {
         var profiles = await GetProfilesAsync(
-            [.. articles.Select(article => article.AuthorUsername).Distinct()],
+            [.. articles.Select(article => article.AuthorId).Distinct()],
             profileReader,
-            viewerUsername,
+            viewerId,
             cancellationToken);
 
         return [.. articles.Select(article => new ArticleReadModel(
@@ -34,19 +35,19 @@ internal static class AuthorProfileResolver
             article.UpdatedAt,
             article.Favorited,
             article.FavoritesCount,
-            Resolve(profiles, article.AuthorUsername)))];
+            Resolve(profiles, article.AuthorId)))];
     }
 
     public static async Task<IReadOnlyCollection<CommentReadModel>> ToReadModelsAsync(
         IReadOnlyCollection<CommentProjection> comments,
         IProfileReader profileReader,
-        string? viewerUsername,
+        Guid? viewerId,
         CancellationToken cancellationToken)
     {
         var profiles = await GetProfilesAsync(
-            [.. comments.Select(comment => comment.AuthorUsername).Distinct()],
+            [.. comments.Select(comment => comment.AuthorId).Distinct()],
             profileReader,
-            viewerUsername,
+            viewerId,
             cancellationToken);
 
         return [.. comments.Select(comment => new CommentReadModel(
@@ -54,20 +55,18 @@ internal static class AuthorProfileResolver
             comment.Body,
             comment.CreatedAt,
             comment.UpdatedAt,
-            Resolve(profiles, comment.AuthorUsername)))];
+            Resolve(profiles, comment.AuthorId)))];
     }
 
-    private static async Task<IReadOnlyDictionary<string, AuthorProfile>> GetProfilesAsync(
-        IReadOnlyCollection<string> usernames,
+    private static async Task<IReadOnlyDictionary<Guid, AuthorProfile>> GetProfilesAsync(
+        IReadOnlyCollection<Guid> userIds,
         IProfileReader profileReader,
-        string? viewerUsername,
+        Guid? viewerId,
         CancellationToken cancellationToken) =>
-        usernames.Count == 0
-            ? new Dictionary<string, AuthorProfile>()
-            : await profileReader.GetAuthorProfilesAsync(usernames, viewerUsername, cancellationToken);
+        userIds.Count == 0
+            ? new Dictionary<Guid, AuthorProfile>()
+            : await profileReader.GetAuthorProfilesAsync(userIds, viewerId, cancellationToken);
 
-    private static AuthorProfile Resolve(IReadOnlyDictionary<string, AuthorProfile> profiles, string username) =>
-        profiles.TryGetValue(username, out var profile)
-            ? profile
-            : new AuthorProfile(username, null, null, false);
+    private static AuthorProfile Resolve(IReadOnlyDictionary<Guid, AuthorProfile> profiles, Guid authorId) =>
+        profiles.TryGetValue(authorId, out var profile) ? profile : AuthorProfile.Unknown;
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -8,18 +9,19 @@ using Conduit.Identity.Application.Queries.Profile;
 using Conduit.Identity.Domain.ValueObjects;
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
+using UserId = Conduit.Identity.Domain.UserId;
 
 namespace Conduit.Identity.Infrastructure.Persistence;
 
 public sealed class UsersReadRepository(IdentityDbContext dbContext) : IUsersReadRepository
 {
-    public async Task<ErrorOr<User>> GetByUsernameAsync(string username, CancellationToken ct = default)
+    public async Task<ErrorOr<User>> GetByIdAsync(Guid userId, CancellationToken ct = default)
     {
-        var usernameVo = Username.Rehydrate(username);
-        var user = await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Username == usernameVo, ct);
+        var id = UserId.From(userId);
+        var user = await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
         if (user is null)
         {
-            return Error.NotFound("User.NotFound", "No user was found for the given username.");
+            return Error.NotFound("User.NotFound", "No user was found for the given id.");
         }
 
         return new User
@@ -32,10 +34,10 @@ public sealed class UsersReadRepository(IdentityDbContext dbContext) : IUsersRea
         };
     }
 
-    public async Task<ErrorOr<Profile>> GetProfileAsync(string username, string? currentUsername, CancellationToken ct = default)
+    public async Task<ErrorOr<Profile>> GetProfileAsync(string username, Guid? viewerId, CancellationToken ct = default)
     {
         var usernameVo = Username.Rehydrate(username);
-        var currentUsernameVo = currentUsername is not null ? Username.Rehydrate(currentUsername) : null;
+        var viewer = viewerId is { } value ? UserId.From(value) : (UserId?)null;
 
         var profile = await dbContext.Users.AsNoTracking()
             .Where(u => u.Username == usernameVo)
@@ -44,9 +46,8 @@ public sealed class UsersReadRepository(IdentityDbContext dbContext) : IUsersRea
                 Username = u.Username.Value,
                 Bio = u.Bio,
                 Image = u.Image != null ? u.Image.Value : null,
-                Following = currentUsernameVo != null && dbContext.UserFollows.Any(f =>
-                    f.FollowedUserId == u.Id &&
-                    dbContext.Users.Any(cu => cu.Id == f.FollowerUserId && cu.Username == currentUsernameVo)),
+                Following = viewer != null && dbContext.UserFollows.Any(f =>
+                    f.FollowedUserId == u.Id && f.FollowerUserId == viewer),
             })
             .FirstOrDefaultAsync(ct);
 
@@ -58,36 +59,51 @@ public sealed class UsersReadRepository(IdentityDbContext dbContext) : IUsersRea
         return profile;
     }
 
-    public async Task<IReadOnlyCollection<Profile>> GetProfilesAsync(IReadOnlyCollection<string> usernames, string? currentUsername, CancellationToken ct = default)
+    public async Task<IReadOnlyDictionary<Guid, Profile>> GetProfilesAsync(IReadOnlyCollection<Guid> userIds, Guid? viewerId, CancellationToken ct = default)
     {
-        var usernameVos = usernames.Select(Username.Rehydrate).ToList();
-        var currentUsernameVo = currentUsername is not null ? Username.Rehydrate(currentUsername) : null;
+        var ids = userIds.Select(UserId.From).ToList();
+        var viewer = viewerId is { } value ? UserId.From(value) : (UserId?)null;
 
-        return await dbContext.Users.AsNoTracking()
-            .Where(u => usernameVos.Contains(u.Username))
-            .Select(u => new Profile
+        var rows = await dbContext.Users.AsNoTracking()
+            .Where(u => ids.Contains(u.Id))
+            .Select(u => new
             {
-                Username = u.Username.Value,
-                Bio = u.Bio,
-                Image = u.Image != null ? u.Image.Value : null,
-                Following = currentUsernameVo != null && dbContext.UserFollows.Any(f =>
-                    f.FollowedUserId == u.Id &&
-                    dbContext.Users.Any(cu => cu.Id == f.FollowerUserId && cu.Username == currentUsernameVo)),
+                u.Id,
+                Profile = new Profile
+                {
+                    Username = u.Username.Value,
+                    Bio = u.Bio,
+                    Image = u.Image != null ? u.Image.Value : null,
+                    Following = viewer != null && dbContext.UserFollows.Any(f =>
+                        f.FollowedUserId == u.Id && f.FollowerUserId == viewer),
+                },
             })
             .ToListAsync(ct);
+
+        return rows.ToDictionary(row => row.Id.Value, row => row.Profile);
     }
 
-    public async Task<IReadOnlyCollection<string>> GetFollowedUsernamesAsync(string followerUsername, CancellationToken ct = default)
+    public async Task<IReadOnlyCollection<Guid>> GetFollowedUserIdsAsync(Guid followerId, CancellationToken ct = default)
     {
-        var followerUsernameVo = Username.Rehydrate(followerUsername);
+        var follower = UserId.From(followerId);
 
-        return await dbContext.UserFollows.AsNoTracking()
-            .Where(f => dbContext.Users.Any(u => u.Id == f.FollowerUserId && u.Username == followerUsernameVo))
-            .Join(
-                dbContext.Users.AsNoTracking(),
-                f => f.FollowedUserId,
-                u => u.Id,
-                (f, u) => u.Username.Value)
+        var followed = await dbContext.UserFollows.AsNoTracking()
+            .Where(f => f.FollowerUserId == follower)
+            .Select(f => f.FollowedUserId)
             .ToListAsync(ct);
+
+        return followed.ConvertAll(id => id.Value);
+    }
+
+    public async Task<Guid?> FindUserIdAsync(string username, CancellationToken ct = default)
+    {
+        var usernameVo = Username.Rehydrate(username);
+
+        var id = await dbContext.Users.AsNoTracking()
+            .Where(u => u.Username == usernameVo)
+            .Select(u => (UserId?)u.Id)
+            .FirstOrDefaultAsync(ct);
+
+        return id?.Value;
     }
 }

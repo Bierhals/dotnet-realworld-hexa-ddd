@@ -75,7 +75,7 @@ public class FollowUserHandlerTests
     }
 
     private static FollowUserHandler CreateHandler(FakeUsersRepository usersRepository, FakeUserFollowsRepository userFollowsRepository, string? currentUsername) =>
-        new(new StubCurrentUserAccessor(currentUsername), usersRepository, userFollowsRepository, new FakeUnitOfWork());
+        new(StubCurrentUserAccessor.SignedInAs(usersRepository, currentUsername), usersRepository, userFollowsRepository, new FakeUnitOfWork());
 
     private static User RegisterUser(string username) =>
         User.RegisterNewUser(UserEmail.Create($"{username}@jake.jake").Value, Username.Create(username).Value, "hashed-password");

@@ -409,6 +409,18 @@ articles.
   depends on a read-only **Identity** contract (`IProfileQueryService`-style),
   never on `Email`/`Hash`/`Salt`, since article/comment authoring only needs
   public profile fields.
+- Across modules a user is referred to by their **user id**, never by their
+  username. The id is stable; the username is display data that can be renamed
+  at any time. Articles stores the author's id (`Article.AuthorId`,
+  `Comment.AuthorId`, `ArticleFavorite.UserId`) and resolves the profile, the
+  username included, at read time. A rename is therefore a change to one row in
+  Identity and needs no synchronisation. The REST API still addresses users by
+  username: Articles translates the `?author=` and `?favorited=` filters with
+  `IProfileQueryService.FindUserIdAsync`. The JWT carries the user id as `sub`.
+- An author id without an account - which should not happen, since accounts
+  are never deleted - is shown under the placeholder username `???` so the
+  content stays readable; the adapter logs a warning. `???` cannot clash with a
+  real username, which may not contain `?`.
 - **Comments** and **Favorites** reference `Article` directly in-process — no
   cross-module contract is needed, since they share the `Articles` module
   boundary. They still depend on the read-only **Identity** contract for

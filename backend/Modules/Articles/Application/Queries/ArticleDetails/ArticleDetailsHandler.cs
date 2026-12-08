@@ -14,14 +14,14 @@ public sealed class ArticleDetailsHandler(
 {
     public async Task<ErrorOr<ArticleReadModel>> Handle(ArticleDetailsQuery query, CancellationToken cancellationToken)
     {
-        var viewerUsername = currentUserAccessor.GetCurrentUsername();
-        var article = await articlesReadRepository.GetBySlugAsync(query.Slug, viewerUsername, cancellationToken);
+        var viewerId = currentUserAccessor.GetCurrentUserId();
+        var article = await articlesReadRepository.GetBySlugAsync(query.Slug, viewerId, cancellationToken);
 
         return await article.ToErrorOr(Error.NotFound("Article.NotFound", "The article does not exist."))
             .ThenAsync(async a => (await AuthorProfileResolver.ToReadModelsAsync(
                 [a],
                 profileReader,
-                viewerUsername,
+                viewerId,
                 cancellationToken)).First());
     }
 }

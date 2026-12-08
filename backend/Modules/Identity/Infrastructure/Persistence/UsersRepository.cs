@@ -9,6 +9,14 @@ namespace Conduit.Identity.Infrastructure.Persistence;
 
 public sealed class UsersRepository(IdentityDbContext dbContext) : IUsersRepository
 {
+    public async Task<ErrorOr<User>> GetByIdAsync(UserId id, CancellationToken ct = default)
+    {
+        var user = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
+        return user is null
+            ? Error.NotFound("User.NotFound", "No user was found for the given id.")
+            : user;
+    }
+
     public async Task<ErrorOr<User>> GetByEmailAsync(UserEmail email, CancellationToken ct = default)
     {
         var user = await dbContext.Users.FirstOrDefaultAsync(u => u.Email == email, ct);

@@ -14,7 +14,7 @@ namespace Conduit.Articles.Domain;
 public sealed class Comment : AggregateRoot<CommentId>
 {
     public ArticleId ArticleId { get; private set; }
-    public Username Author { get; private set; }
+    public UserId AuthorId { get; private set; }
     public CommentBody Body { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
@@ -23,11 +23,11 @@ public sealed class Comment : AggregateRoot<CommentId>
     private Comment() { } // for EF Core
 #pragma warning restore CS8618
 
-    private Comment(CommentId id, ArticleId articleId, Username author, CommentBody body, DateTime createdAtUtc)
+    private Comment(CommentId id, ArticleId articleId, UserId authorId, CommentBody body, DateTime createdAtUtc)
         : base(id)
     {
         ArticleId = articleId;
-        Author = author;
+        AuthorId = authorId;
         Body = body;
         CreatedAtUtc = createdAtUtc;
         UpdatedAtUtc = createdAtUtc;
@@ -36,20 +36,20 @@ public sealed class Comment : AggregateRoot<CommentId>
     public static Comment Post(
         CommentId id,
         ArticleId articleId,
-        Username author,
+        UserId authorId,
         CommentBody body,
         DateTime nowUtc)
     {
-        var comment = new Comment(id, articleId, author, body, nowUtc);
-        comment.AddDomainEvent(new CommentAddedDomainEvent(articleId.Value, id.Value, author.Value));
+        var comment = new Comment(id, articleId, authorId, body, nowUtc);
+        comment.AddDomainEvent(new CommentAddedDomainEvent(articleId.Value, id.Value, authorId.Value));
 
         return comment;
     }
 
     public bool BelongsTo(ArticleId articleId) => ArticleId == articleId;
 
-    public ErrorOr<Success> EnsureCanBeDeletedBy(Username requester) =>
-        new OnlyTheAuthorCanDeleteTheComment(Author, requester).Check();
+    public ErrorOr<Success> EnsureCanBeDeletedBy(UserId requester) =>
+        new OnlyTheAuthorCanDeleteTheComment(AuthorId, requester).Check();
 
     /// <summary>
     /// Announces that this comment is gone. Called right before the repository removes it.

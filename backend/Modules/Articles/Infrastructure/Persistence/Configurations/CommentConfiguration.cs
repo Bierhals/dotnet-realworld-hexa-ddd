@@ -30,9 +30,8 @@ public sealed class CommentConfiguration : IEntityTypeConfiguration<Comment>
             .HasConversion(body => body.Value, value => CommentBody.Rehydrate(value))
             .IsRequired();
 
-        builder.Property(comment => comment.Author)
-            .HasConversion(author => author.Value, value => Username.Rehydrate(value))
-            .HasMaxLength(UsernameLengthIsInRange.MaximumLength)
+        builder.Property(comment => comment.AuthorId)
+            .HasConversion(id => id.Value, value => UserId.From(value))
             .IsRequired();
 
         builder.Property(comment => comment.CreatedAtUtc).IsRequired();

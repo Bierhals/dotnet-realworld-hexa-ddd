@@ -1,5 +1,4 @@
 using Conduit.Articles.Domain.Events;
-using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Domain;
@@ -11,22 +10,22 @@ namespace Conduit.Articles.Domain;
 public sealed class ArticleFavorite : AggregateRoot<ArticleFavoriteId>
 {
     public ArticleId ArticleId { get; private set; }
-    public Username Username { get; private set; }
+    public UserId UserId { get; private set; }
 
 #pragma warning disable CS8618 // Non-nullable properties are populated by EF Core when materializing.
     private ArticleFavorite() { } // for EF Core
 #pragma warning restore CS8618
 
-    private ArticleFavorite(ArticleFavoriteId id, ArticleId articleId, Username username) : base(id)
+    private ArticleFavorite(ArticleFavoriteId id, ArticleId articleId, UserId userId) : base(id)
     {
         ArticleId = articleId;
-        Username = username;
+        UserId = userId;
     }
 
-    public static ArticleFavorite Create(ArticleId articleId, Username username)
+    public static ArticleFavorite Create(ArticleId articleId, UserId userId)
     {
-        var favorite = new ArticleFavorite(ArticleFavoriteId.New(), articleId, username);
-        favorite.AddDomainEvent(new ArticleFavoritedDomainEvent(articleId.Value, username.Value));
+        var favorite = new ArticleFavorite(ArticleFavoriteId.New(), articleId, userId);
+        favorite.AddDomainEvent(new ArticleFavoritedDomainEvent(articleId.Value, userId.Value));
 
         return favorite;
     }
@@ -35,5 +34,5 @@ public sealed class ArticleFavorite : AggregateRoot<ArticleFavoriteId>
     /// Announces that the article is no longer favorited. Called right before the repository
     /// removes this record.
     /// </summary>
-    public void Remove() => AddDomainEvent(new ArticleUnfavoritedDomainEvent(ArticleId.Value, Username.Value));
+    public void Remove() => AddDomainEvent(new ArticleUnfavoritedDomainEvent(ArticleId.Value, UserId.Value));
 }

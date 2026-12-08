@@ -146,7 +146,7 @@ public class UpdateUserHandlerTests
     }
 
     private static UpdateUserHandler CreateHandler(FakeUsersRepository usersRepository, string? currentUsername) =>
-        new(new StubCurrentUserAccessor(currentUsername), new FakeUnitOfWork(), usersRepository, new(usersRepository), new(usersRepository), new FakePasswordHasher());
+        new(StubCurrentUserAccessor.SignedInAs(usersRepository, currentUsername), new FakeUnitOfWork(), usersRepository, new(usersRepository), new(usersRepository), new FakePasswordHasher());
 
     private static User RegisterUser(string email, string username, string password) =>
         User.RegisterNewUser(UserEmail.Create(email).Value, Username.Create(username).Value, password);

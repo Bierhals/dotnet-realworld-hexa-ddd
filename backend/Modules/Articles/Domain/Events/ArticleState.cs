@@ -19,7 +19,7 @@ public sealed record ArticleState(
     string Slug,
     string Title,
     string Description,
-    string Author,
+    Guid AuthorId,
     IReadOnlyList<string> Tags,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc);

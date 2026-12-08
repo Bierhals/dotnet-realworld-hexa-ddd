@@ -27,10 +27,9 @@ public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, 
 
     private Task<ErrorOr<User>> GetCurrentUserAsync(CancellationToken cancellationToken)
     {
-        var currentUsername = currentUserAccessor.GetCurrentUsername() ?? throw new UnauthorizedAccessException("No authenticated user.");
+        var currentUserId = currentUserAccessor.GetCurrentUserId() ?? throw new UnauthorizedAccessException("No authenticated user.");
 
-        return Username.Create(currentUsername)
-            .ThenAsync(username => usersRepository.GetByUsernameAsync(username, cancellationToken));
+        return usersRepository.GetByIdAsync(UserId.From(currentUserId), cancellationToken);
     }
 
     private async Task<ErrorOr<User>> ApplyUsernameAsync(User user, Optional<string> username, CancellationToken cancellationToken)

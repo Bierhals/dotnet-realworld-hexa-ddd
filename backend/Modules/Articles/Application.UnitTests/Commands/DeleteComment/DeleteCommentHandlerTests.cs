@@ -28,7 +28,7 @@ public class DeleteCommentHandlerTests
         _comments.Seed(Comment.Post(
             CommentId.From(commentNumber),
             article.Id,
-            Username.Create(commenter).Value,
+            TestUsers.UserId(commenter),
             CommentBody.Create("nice one").Value,
             CommentedAt));
 
@@ -78,7 +78,7 @@ public class DeleteCommentHandlerTests
         _comments.Seed(Comment.Post(
             CommentId.From(2),
             otherArticle.Id,
-            Username.Create("bob").Value,
+            TestUsers.UserId("bob"),
             CommentBody.Create("elsewhere").Value,
             CommentedAt));
 
