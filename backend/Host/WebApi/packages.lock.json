@@ -868,10 +868,7 @@
         }
       },
       "conduit.identity.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "Conduit.Shared.Contracts": "[1.0.0, )"
-        }
+        "type": "Project"
       },
       "conduit.identity.domain": {
         "type": "Project",

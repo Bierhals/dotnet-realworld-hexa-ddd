@@ -5,7 +5,6 @@ using Conduit.Articles.Application.Commands.DeleteArticle;
 using Conduit.Articles.Application.Commands.DeleteComment;
 using Conduit.Articles.Application.Commands.EditArticle;
 using Conduit.Articles.Application.Commands.FavoriteArticle;
-using Conduit.Articles.Application.Commands.RenameAuthor;
 using Conduit.Articles.Application.Commands.UnfavoriteArticle;
 using Conduit.Articles.Application.Queries.ArticleDetails;
 using Conduit.Articles.Application.Queries.ArticleFeed;
@@ -29,7 +28,6 @@ public static class ArticlesApplicationServiceCollectionExtensions
         services.AddScoped<ICommandHandler<UnfavoriteArticleCommand>, UnfavoriteArticleHandler>();
         services.AddScoped<ICommandHandler<CreateCommentCommand, CommentReadModel>, CreateCommentHandler>();
         services.AddScoped<ICommandHandler<DeleteCommentCommand>, DeleteCommentHandler>();
-        services.AddScoped<ICommandHandler<RenameAuthorCommand>, RenameAuthorHandler>();
 
         services.AddScoped<IQueryHandler<ArticleDetailsQuery, ArticleReadModel>, ArticleDetailsHandler>();
         services.AddScoped<IQueryHandler<ArticleListQuery, ArticleListReadModel>, ArticleListHandler>();

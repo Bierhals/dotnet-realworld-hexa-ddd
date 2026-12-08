@@ -33,11 +33,10 @@ AddDomainEvent(e)  ──▶    translate each domain event                ─�
   decides which domain events other modules hear about and builds the
   integration event, which may carry more than the domain event (Articles
   sends a full `ArticleSnapshot`). A domain event without a case stays inside
-  the module. Identity publishes `UsernameChanged` and nothing else; Tags
-  publishes nothing yet, its translator returns no events.
+  the module. Identity and Tags publish nothing yet; their translators return
+  no events.
 - **Consumer**: a handler in the consuming module's `Infrastructure` calls a
-  command of its own Application layer, e.g. Tags' `ArticleEventsHandler` or
-  Articles' `UserEventsHandler`.
+  command of its own Application layer, e.g. Tags' `ArticleEventsHandler`.
 
 Everything a module does with messages lives in `Infrastructure/Messaging/`:
 the translator (outgoing) and the handlers (incoming). The registration stays
@@ -48,35 +47,9 @@ next to it in `{Module}MessagingExtensions`.
 - The change and its integration events commit atomically. A failed save
   delivers nothing.
 - Delivery is at least once and unordered, so consumers must be idempotent.
-  The Articles events carry a `Revision` for this. `UsernameChanged` carries
-  no revision; see [Username changes](#username-changes) for why it is safe.
+  The Articles events carry a `Revision` for this.
 - A consumer runs in a transaction of its own. Its failure is retried and
   finally dead-lettered; it never rolls back the change that announced it.
-
-### Username changes
-
-Articles stores the author's username, not the user's id: nothing but the
-username leaves Identity. So `UsernameChanged(PreviousUsername, Username)` is a
-diff, and Articles finds the rows to update by the previous name. That is only
-safe because Identity rules out the two cases that break it:
-
-- **Out-of-order renames.** A user can rename only once per lock period
-  (`User.ChangeUsername`). Two renames of the same user can therefore never
-  overtake each other on the way.
-- **A reused name.** A given-up name is kept in `ReleasedUsernames` and nobody
-  can register or rename to it during the lock period. Articles never mistakes
-  a newcomer's content for the renamed user's.
-
-The lock period is `Identity:UsernameChange:LockPeriod` (default one day). It
-only protects as long as the event is handled within that period. An event that
-is held up longer, for example during an outage or because a dead-lettered
-message is replayed days later, can still rename the wrong rows or arrive
-after a newer rename. Applying the event is idempotent: once applied, nothing
-carries the previous name any more.
-
-The rename updates the rows in bulk and leaves the article `Revision`
-untouched, so it neither conflicts with a concurrent edit nor announces the
-article as edited.
 
 Only integration events can reach the outbox: the translator returns
 `IIntegrationEvent`, so a domain event does not compile there.

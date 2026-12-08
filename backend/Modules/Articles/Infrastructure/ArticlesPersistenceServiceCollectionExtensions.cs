@@ -24,7 +24,6 @@ public static class ArticlesPersistenceServiceCollectionExtensions
         services.AddScoped<IArticleFavoritesRepository, ArticleFavoritesRepository>();
         services.AddScoped<IArticlesReadRepository, ArticlesReadRepository>();
         services.AddScoped<IUnitOfWork, ArticlesUnitOfWork>();
-        services.AddScoped<IAuthorRenaming, AuthorRenaming>();
 
         // Which generator fits depends on whether the configured provider has sequences, which is
         // only known once the context is built.

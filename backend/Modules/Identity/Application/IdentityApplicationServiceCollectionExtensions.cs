@@ -1,4 +1,3 @@
-using System;
 using Conduit.Identity.Application.Commands.AuthenticateUser;
 using Conduit.Identity.Application.Commands.FollowUser;
 using Conduit.Identity.Application.Commands.RegisterUser;
@@ -10,22 +9,14 @@ using Conduit.Identity.Contracts.Queries;
 using Conduit.Identity.Domain.Services;
 using Conduit.Shared.Application.Cqrs;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Conduit.Identity.Application;
 
 public static class IdentityApplicationServiceCollectionExtensions
 {
-    public static IServiceCollection AddIdentityApplication(
-        this IServiceCollection services,
-        Action<UsernameChangeOptions>? configureUsernameChange = null)
+    public static IServiceCollection AddIdentityApplication(this IServiceCollection services)
     {
         services.AddCqrsMediator();
-
-        var usernameChangeOptions = new UsernameChangeOptions();
-        configureUsernameChange?.Invoke(usernameChangeOptions);
-        services.AddSingleton(usernameChangeOptions);
-        services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<ICommandHandler<RegisterUserCommand, string>, RegisterUserHandler>();
         services.AddScoped<ICommandHandler<AuthenticateUserCommand, string>, AuthenticateUserHandler>();
@@ -40,7 +31,6 @@ public static class IdentityApplicationServiceCollectionExtensions
         services.AddScoped<UniqueUserEmailValidator>();
         services.AddScoped<UniqueUsernameValidator>();
         services.AddScoped<UserLoginValidator>();
-        services.AddScoped<UsernameReleaseService>();
 
         return services;
     }

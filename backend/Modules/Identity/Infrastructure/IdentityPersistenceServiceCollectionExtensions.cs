@@ -20,7 +20,6 @@ public static class IdentityPersistenceServiceCollectionExtensions
 
         services.AddScoped<IUsersRepository, UsersRepository>();
         services.AddScoped<IUserFollowsRepository, UserFollowsRepository>();
-        services.AddScoped<IReleasedUsernamesRepository, ReleasedUsernamesRepository>();
         services.AddScoped<IUsersReadRepository, UsersReadRepository>();
         services.AddScoped<IUnitOfWork, IdentityUnitOfWork>();
 

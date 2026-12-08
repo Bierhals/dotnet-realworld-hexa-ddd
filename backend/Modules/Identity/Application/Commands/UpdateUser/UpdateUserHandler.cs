@@ -11,7 +11,7 @@ using ErrorOr;
 
 namespace Conduit.Identity.Application.Commands.UpdateUser;
 
-public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, IUnitOfWork unitOfWork, IUsersRepository usersRepository, UniqueUserEmailValidator uniqueEmailValidator, UniqueUsernameValidator uniqueUsernameValidator, UsernameReleaseService usernameReleaseService, IPasswordHasher passwordHasher, UsernameChangeOptions usernameChangeOptions, TimeProvider timeProvider) : ICommandHandler<UpdateUserCommand>
+public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, IUnitOfWork unitOfWork, IUsersRepository usersRepository, UniqueUserEmailValidator uniqueEmailValidator, UniqueUsernameValidator uniqueUsernameValidator, IPasswordHasher passwordHasher) : ICommandHandler<UpdateUserCommand>
 {
     public async Task<ErrorOr<Success>> Handle(UpdateUserCommand message, CancellationToken cancellationToken)
     {
@@ -40,15 +40,9 @@ public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, 
             return user;
         }
 
-        var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
-        var lockPeriod = usernameChangeOptions.LockPeriod;
-        var previousUsername = user.Username;
-
         return await Username.Create(username.Value)
             .ThenEnsureAsync(async newUsername => await uniqueUsernameValidator.IsUniqueAsync(newUsername, user.Id, cancellationToken).Then(_ => newUsername))
-            .ThenEnsureAsync(async newUsername => await usernameReleaseService.EnsureCanBeTakenAsync(newUsername, nowUtc, lockPeriod, cancellationToken).Then(_ => newUsername))
-            .Then(newUsername => user.ChangeUsername(newUsername, nowUtc, lockPeriod).Then(_ => user))
-            .ThenDoAsync(_ => usernameReleaseService.ReleaseAsync(previousUsername, nowUtc, cancellationToken));
+            .Then(newUsername => user.ChangeUsername(newUsername).Then(_ => user));
     }
 
     private async Task<ErrorOr<User>> ApplyEmailAsync(User user, Optional<string> email, CancellationToken cancellationToken)

@@ -9,7 +9,7 @@ using ErrorOr;
 
 namespace Conduit.Identity.Application.Commands.RegisterUser;
 
-public sealed class RegisterUserHandler(IUnitOfWork unitOfWork, IUsersRepository usersRepository, UniqueUserEmailValidator uniqueEmailValidator, UniqueUsernameValidator uniqueUsernameValidator, UsernameReleaseService usernameReleaseService, IPasswordHasher passwordHasher, UsernameChangeOptions usernameChangeOptions, TimeProvider timeProvider) : ICommandHandler<RegisterUserCommand, string>
+public sealed class RegisterUserHandler(IUnitOfWork unitOfWork, IUsersRepository usersRepository, UniqueUserEmailValidator uniqueEmailValidator, UniqueUsernameValidator uniqueUsernameValidator, IPasswordHasher passwordHasher) : ICommandHandler<RegisterUserCommand, string>
 {
     public Task<ErrorOr<string>> Handle(RegisterUserCommand message, CancellationToken cancellationToken) =>
         ValidateEmailAsync(message.Email, cancellationToken)
@@ -22,9 +22,7 @@ public sealed class RegisterUserHandler(IUnitOfWork unitOfWork, IUsersRepository
 
     private Task<ErrorOr<Username>> ValidateUsernameAsync(string username, CancellationToken cancellationToken) =>
         Username.Create(username)
-            .ThenEnsureAsync(async newUsername => await uniqueUsernameValidator.IsUniqueAsync(newUsername, ct: cancellationToken).Then(_ => newUsername))
-            .ThenEnsureAsync(async newUsername => await usernameReleaseService.EnsureCanBeTakenAsync(
-                newUsername, timeProvider.GetUtcNow().UtcDateTime, usernameChangeOptions.LockPeriod, cancellationToken).Then(_ => newUsername));
+            .ThenEnsureAsync(async newUsername => await uniqueUsernameValidator.IsUniqueAsync(newUsername, ct: cancellationToken).Then(_ => newUsername));
 
     private Task<ErrorOr<string>> CreateUserAsync(UserEmail email, Username username, string password, CancellationToken cancellationToken)
     {

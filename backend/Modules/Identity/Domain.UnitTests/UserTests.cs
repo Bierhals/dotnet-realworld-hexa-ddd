@@ -1,4 +1,3 @@
-using System;
 using Conduit.Identity.Domain.Events;
 using Conduit.Identity.Domain.ValueObjects;
 using Shouldly;
@@ -7,9 +6,6 @@ namespace Conduit.Identity.Domain.UnitTests;
 
 public class UserTests
 {
-    private static readonly DateTime Now = new(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly TimeSpan LockPeriod = TimeSpan.FromDays(1);
-
     [Fact]
     public void Registering_a_new_user_sets_its_profile_data()
     {
@@ -58,11 +54,10 @@ public class UserTests
         user.ClearDomainEvents();
         var newUsername = Username.Create("jakey").Value;
 
-        var result = user.ChangeUsername(newUsername, Now, LockPeriod);
+        var result = user.ChangeUsername(newUsername);
 
         result.IsError.ShouldBeFalse();
         user.Username.ShouldBe(newUsername);
-        user.UsernameChangedAtUtc.ShouldBe(Now);
         var raisedEvent = user.DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<UsernameChangedDomainEvent>();
         raisedEvent.PreviousUsername.ShouldBe("jake");
         raisedEvent.Username.ShouldBe("jakey");
@@ -74,41 +69,11 @@ public class UserTests
         var user = RegisterUser(username: "jake");
         var sameUsername = Username.Create("jake").Value;
 
-        var result = user.ChangeUsername(sameUsername, Now, LockPeriod);
+        var result = user.ChangeUsername(sameUsername);
 
         result.IsError.ShouldBeTrue();
         result.FirstError.Code.ShouldBe("User.UsernameNotChanged");
         user.Username.ShouldBe(sameUsername);
-    }
-
-    [Fact]
-    public void Changing_the_username_again_within_the_lock_period_is_rejected()
-    {
-        var user = RegisterUser(username: "jake");
-        user.ChangeUsername(Username.Create("jakey").Value, Now, LockPeriod);
-        user.ClearDomainEvents();
-
-        var result = user.ChangeUsername(Username.Create("jacob").Value, Now + LockPeriod - TimeSpan.FromSeconds(1), LockPeriod);
-
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.UsernameChangedTooRecently");
-        user.Username.Value.ShouldBe("jakey");
-        user.UsernameChangedAtUtc.ShouldBe(Now);
-        user.DomainEvents.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void Changing_the_username_again_once_the_lock_period_has_passed_succeeds()
-    {
-        var user = RegisterUser(username: "jake");
-        user.ChangeUsername(Username.Create("jakey").Value, Now, LockPeriod);
-        var later = Now + LockPeriod;
-
-        var result = user.ChangeUsername(Username.Create("jacob").Value, later, LockPeriod);
-
-        result.IsError.ShouldBeFalse();
-        user.Username.Value.ShouldBe("jacob");
-        user.UsernameChangedAtUtc.ShouldBe(later);
     }
 
     [Fact]
