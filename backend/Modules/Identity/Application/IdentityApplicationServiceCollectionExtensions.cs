@@ -1,3 +1,4 @@
+using System;
 using Conduit.Identity.Application.Commands.AuthenticateUser;
 using Conduit.Identity.Application.Commands.FollowUser;
 using Conduit.Identity.Application.Commands.RegisterUser;
@@ -18,8 +19,8 @@ public static class IdentityApplicationServiceCollectionExtensions
     {
         services.AddCqrsMediator();
 
-        services.AddScoped<ICommandHandler<RegisterUserCommand, string>, RegisterUserHandler>();
-        services.AddScoped<ICommandHandler<AuthenticateUserCommand, string>, AuthenticateUserHandler>();
+        services.AddScoped<ICommandHandler<RegisterUserCommand, Guid>, RegisterUserHandler>();
+        services.AddScoped<ICommandHandler<AuthenticateUserCommand, Guid>, AuthenticateUserHandler>();
         services.AddScoped<ICommandHandler<FollowUserCommand>, FollowUserHandler>();
         services.AddScoped<ICommandHandler<UnfollowUserCommand>, UnfollowUserHandler>();
         services.AddScoped<ICommandHandler<UpdateUserCommand>, UpdateUserHandler>();

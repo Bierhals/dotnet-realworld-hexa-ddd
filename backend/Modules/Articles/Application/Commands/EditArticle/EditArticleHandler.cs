@@ -30,7 +30,7 @@ public sealed class EditArticleHandler(
 
     private async Task<ErrorOr<string>> ApplyEditAsync(
         Article article,
-        Username editor,
+        UserId editor,
         EditArticleCommand command,
         CancellationToken cancellationToken)
     {

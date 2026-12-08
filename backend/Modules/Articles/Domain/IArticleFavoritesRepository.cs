@@ -1,6 +1,5 @@
 using System.Threading;
 using System.Threading.Tasks;
-using Conduit.Articles.Domain.ValueObjects;
 
 namespace Conduit.Articles.Domain;
 
@@ -8,7 +7,7 @@ public interface IArticleFavoritesRepository
 {
     public Task<ArticleFavorite?> GetAsync(
         ArticleId articleId,
-        Username username,
+        UserId userId,
         CancellationToken cancellationToken = default);
 
     public void Add(ArticleFavorite favorite);

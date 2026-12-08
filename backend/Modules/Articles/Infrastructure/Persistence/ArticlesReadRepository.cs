@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -13,14 +14,14 @@ public sealed class ArticlesReadRepository(ArticlesDbContext dbContext) : IArtic
 {
     public async Task<ArticleProjection?> GetBySlugAsync(
         string slug,
-        string? viewerUsername,
+        Guid? viewerId,
         CancellationToken cancellationToken = default)
     {
         var wantedSlug = ArticleSlug.Rehydrate(slug);
 
         var row = await Project(
                 dbContext.Articles.AsNoTracking().Where(article => article.Slug == wantedSlug),
-                viewerUsername)
+                viewerId)
             .FirstOrDefaultAsync(cancellationToken);
 
         return row is null ? null : ToProjection(row);
@@ -28,7 +29,7 @@ public sealed class ArticlesReadRepository(ArticlesDbContext dbContext) : IArtic
 
     public async Task<ArticleProjectionPage> ListAsync(
         ArticleListFilter filter,
-        string? viewerUsername,
+        Guid? viewerId,
         CancellationToken cancellationToken = default)
     {
         var query = dbContext.Articles.AsNoTracking();
@@ -39,23 +40,23 @@ public sealed class ArticlesReadRepository(ArticlesDbContext dbContext) : IArtic
             query = query.Where(article => article.Tags.Any(tag => tag.Value == tagName));
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.Author))
+        if (filter.AuthorId is { } authorIdValue)
         {
-            var author = Username.Rehydrate(filter.Author);
-            query = query.Where(article => article.Author == author);
+            var authorId = UserId.From(authorIdValue);
+            query = query.Where(article => article.AuthorId == authorId);
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.FavoritedBy))
+        if (filter.FavoritedById is { } favoritedByIdValue)
         {
-            var favoritedBy = Username.Rehydrate(filter.FavoritedBy);
+            var favoritedById = UserId.From(favoritedByIdValue);
             query = query.Where(article => dbContext.ArticleFavorites
-                .Any(favorite => favorite.ArticleId == article.Id && favorite.Username == favoritedBy));
+                .Any(favorite => favorite.ArticleId == article.Id && favorite.UserId == favoritedById));
         }
 
-        if (filter.Authors is not null)
+        if (filter.AuthorIds is not null)
         {
-            var authors = filter.Authors.Select(Username.Rehydrate).ToList();
-            query = query.Where(article => authors.Contains(article.Author));
+            var authorIds = filter.AuthorIds.Select(UserId.From).ToList();
+            query = query.Where(article => authorIds.Contains(article.AuthorId));
         }
 
         // Counted before paging, so the caller learns how many articles match the filter overall.
@@ -68,7 +69,7 @@ public sealed class ArticlesReadRepository(ArticlesDbContext dbContext) : IArtic
             .Skip(filter.Offset)
             .Take(filter.Limit);
 
-        var rows = await Project(page, viewerUsername).ToListAsync(cancellationToken);
+        var rows = await Project(page, viewerId).ToListAsync(cancellationToken);
 
         return new ArticleProjectionPage(rows.ConvertAll(ToProjection), totalCount);
     }
@@ -97,7 +98,7 @@ public sealed class ArticlesReadRepository(ArticlesDbContext dbContext) : IArtic
                 comment.Body,
                 comment.CreatedAtUtc,
                 comment.UpdatedAtUtc,
-                comment.Author))
+                comment.AuthorId))
             .ToListAsync(cancellationToken);
 
         return rows.ConvertAll(row => new CommentProjection(
@@ -105,16 +106,16 @@ public sealed class ArticlesReadRepository(ArticlesDbContext dbContext) : IArtic
             row.Body.Value,
             row.CreatedAt,
             row.UpdatedAt,
-            row.Author.Value));
+            row.AuthorId.Value));
     }
 
     /// <summary>
     /// Projects to value objects rather than to their raw values: the columns are value-converted,
     /// so unwrapping them has to happen after materialization, not inside the query.
     /// </summary>
-    private IQueryable<ArticleRow> Project(IQueryable<Article> articles, string? viewerUsername)
+    private IQueryable<ArticleRow> Project(IQueryable<Article> articles, Guid? viewerId)
     {
-        var viewer = viewerUsername is null ? null : Username.Rehydrate(viewerUsername);
+        var viewer = viewerId is { } value ? UserId.From(value) : (UserId?)null;
 
         return articles.Select(article => new ArticleRow(
             article.Slug,
@@ -125,9 +126,9 @@ public sealed class ArticlesReadRepository(ArticlesDbContext dbContext) : IArtic
             article.CreatedAtUtc,
             article.UpdatedAtUtc,
             viewer != null && dbContext.ArticleFavorites
-                .Any(favorite => favorite.ArticleId == article.Id && favorite.Username == viewer),
+                .Any(favorite => favorite.ArticleId == article.Id && favorite.UserId == viewer),
             dbContext.ArticleFavorites.Count(favorite => favorite.ArticleId == article.Id),
-            article.Author));
+            article.AuthorId));
     }
 
     private static ArticleProjection ToProjection(ArticleRow row) => new(
@@ -140,7 +141,7 @@ public sealed class ArticlesReadRepository(ArticlesDbContext dbContext) : IArtic
         row.UpdatedAt,
         row.Favorited,
         row.FavoritesCount,
-        row.Author.Value);
+        row.AuthorId.Value);
 
     private sealed record ArticleRow(
         ArticleSlug Slug,
@@ -148,16 +149,16 @@ public sealed class ArticlesReadRepository(ArticlesDbContext dbContext) : IArtic
         ArticleDescription Description,
         ArticleBody Body,
         List<string> TagList,
-        System.DateTime CreatedAt,
-        System.DateTime UpdatedAt,
+        DateTime CreatedAt,
+        DateTime UpdatedAt,
         bool Favorited,
         int FavoritesCount,
-        Username Author);
+        UserId AuthorId);
 
     private sealed record CommentRow(
         CommentId Id,
         CommentBody Body,
-        System.DateTime CreatedAt,
-        System.DateTime UpdatedAt,
-        Username Author);
+        DateTime CreatedAt,
+        DateTime UpdatedAt,
+        UserId AuthorId);
 }

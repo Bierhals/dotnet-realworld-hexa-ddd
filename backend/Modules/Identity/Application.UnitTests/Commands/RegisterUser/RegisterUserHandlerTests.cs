@@ -11,7 +11,7 @@ namespace Conduit.Identity.Application.UnitTests.Commands.RegisterUser;
 public class RegisterUserHandlerTests
 {
     [Fact]
-    public async Task Registering_with_a_new_email_and_username_succeeds_and_returns_the_username()
+    public async Task Registering_with_a_new_email_and_username_succeeds_and_returns_the_user_id()
     {
         var usersRepository = new FakeUsersRepository();
         var handler = CreateHandler(usersRepository);
@@ -20,8 +20,9 @@ public class RegisterUserHandlerTests
         var result = await handler.Handle(command, CancellationToken.None);
 
         result.IsError.ShouldBeFalse();
-        result.Value.ShouldBe("jake");
-        usersRepository.Users.ShouldHaveSingleItem().Username.Value.ShouldBe("jake");
+        var user = usersRepository.Users.ShouldHaveSingleItem();
+        user.Username.Value.ShouldBe("jake");
+        result.Value.ShouldBe(user.Id.Value);
     }
 
     [Fact]

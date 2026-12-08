@@ -9,9 +9,9 @@ using ErrorOr;
 
 namespace Conduit.Identity.Application.Commands.RegisterUser;
 
-public sealed class RegisterUserHandler(IUnitOfWork unitOfWork, IUsersRepository usersRepository, UniqueUserEmailValidator uniqueEmailValidator, UniqueUsernameValidator uniqueUsernameValidator, IPasswordHasher passwordHasher) : ICommandHandler<RegisterUserCommand, string>
+public sealed class RegisterUserHandler(IUnitOfWork unitOfWork, IUsersRepository usersRepository, UniqueUserEmailValidator uniqueEmailValidator, UniqueUsernameValidator uniqueUsernameValidator, IPasswordHasher passwordHasher) : ICommandHandler<RegisterUserCommand, Guid>
 {
-    public Task<ErrorOr<string>> Handle(RegisterUserCommand message, CancellationToken cancellationToken) =>
+    public Task<ErrorOr<Guid>> Handle(RegisterUserCommand message, CancellationToken cancellationToken) =>
         ValidateEmailAsync(message.Email, cancellationToken)
             .ThenAsync(email => ValidateUsernameAsync(message.Username, cancellationToken)
                 .ThenAsync(username => CreateUserAsync(email, username, message.Password, cancellationToken)));
@@ -24,13 +24,13 @@ public sealed class RegisterUserHandler(IUnitOfWork unitOfWork, IUsersRepository
         Username.Create(username)
             .ThenEnsureAsync(async newUsername => await uniqueUsernameValidator.IsUniqueAsync(newUsername, ct: cancellationToken).Then(_ => newUsername));
 
-    private Task<ErrorOr<string>> CreateUserAsync(UserEmail email, Username username, string password, CancellationToken cancellationToken)
+    private Task<ErrorOr<Guid>> CreateUserAsync(UserEmail email, Username username, string password, CancellationToken cancellationToken)
     {
         var hashedPassword = passwordHasher.Hash(password);
 
         return User.RegisterNewUser(email, username, hashedPassword).ToErrorOr()
             .ThenDoAsync(user => usersRepository.AddAsync(user, cancellationToken))
             .ThenDoAsync(user => unitOfWork.SaveChangesAsync(cancellationToken))
-            .Then(user => user.Username.Value);
+            .Then(user => user.Id.Value);
     }
 }

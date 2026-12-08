@@ -23,28 +23,28 @@ internal sealed class FakeArticlesReadRepository : IArticlesReadRepository
     }
 
     public void SeedComment(string slug, int id, string author, string body = "nice") =>
-        _comments[slug].Add(new CommentProjection(id, body, PublishedAt, PublishedAt, author));
+        _comments[slug].Add(new CommentProjection(id, body, PublishedAt, PublishedAt, TestUsers.Id(author)));
 
-    public Task<ArticleProjection?> GetBySlugAsync(string slug, string? viewerUsername, CancellationToken cancellationToken = default)
+    public Task<ArticleProjection?> GetBySlugAsync(string slug, Guid? viewerId, CancellationToken cancellationToken = default)
     {
         var stored = _articles.Find(article => article.Slug == slug);
 
-        return Task.FromResult(stored is null ? null : ToProjection(stored, viewerUsername));
+        return Task.FromResult(stored is null ? null : ToProjection(stored, viewerId));
     }
 
-    public Task<ArticleProjectionPage> ListAsync(ArticleListFilter filter, string? viewerUsername, CancellationToken cancellationToken = default)
+    public Task<ArticleProjectionPage> ListAsync(ArticleListFilter filter, Guid? viewerId, CancellationToken cancellationToken = default)
     {
         LastFilter = filter;
 
         var matching = _articles.Where(article =>
             (filter.Tag is null || article.Tags.Contains(filter.Tag))
-            && (filter.Author is null || article.Author == filter.Author)
-            && (filter.FavoritedBy is null || article.FavoritedBy.Contains(filter.FavoritedBy))
-            && (filter.Authors is null || filter.Authors.Contains(article.Author)))
+            && (filter.AuthorId is null || TestUsers.Id(article.Author) == filter.AuthorId)
+            && (filter.FavoritedById is null || article.FavoritedBy.Any(name => TestUsers.Id(name) == filter.FavoritedById))
+            && (filter.AuthorIds is null || filter.AuthorIds.Contains(TestUsers.Id(article.Author))))
             .ToList();
 
         var page = matching.Skip(filter.Offset).Take(filter.Limit)
-            .Select(article => ToProjection(article, viewerUsername))
+            .Select(article => ToProjection(article, viewerId))
             .ToList();
 
         return Task.FromResult(new ArticleProjectionPage(page, matching.Count));
@@ -57,7 +57,7 @@ internal sealed class FakeArticlesReadRepository : IArticlesReadRepository
         return Task.FromResult(comments);
     }
 
-    private static ArticleProjection ToProjection(StoredArticle article, string? viewerUsername) => new(
+    private static ArticleProjection ToProjection(StoredArticle article, Guid? viewerId) => new(
         article.Slug,
         "How to train your dragon",
         "Ever wonder how?",
@@ -65,9 +65,9 @@ internal sealed class FakeArticlesReadRepository : IArticlesReadRepository
         article.Tags,
         PublishedAt,
         PublishedAt,
-        viewerUsername is not null && article.FavoritedBy.Contains(viewerUsername),
+        viewerId is not null && article.FavoritedBy.Any(name => TestUsers.Id(name) == viewerId),
         article.FavoritedBy.Count,
-        article.Author);
+        TestUsers.Id(article.Author));
 
     private sealed record StoredArticle(
         string Slug,

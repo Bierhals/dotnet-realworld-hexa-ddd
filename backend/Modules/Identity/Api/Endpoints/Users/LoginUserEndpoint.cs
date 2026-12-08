@@ -43,9 +43,9 @@ internal sealed class LoginUserEndpoint : IEndpoint
         };
 
         return mediator.Send(command, cancellationToken)
-            .ThenAsync(username =>
+            .ThenAsync(userId =>
             {
-                currentUserSetter.SetCurrentUsername(username);
+                currentUserSetter.SetCurrentUserId(userId);
                 return mediator.Send(new CurrentUserQuery(), cancellationToken);
             })
             .Then(UserEnvelopeFactory.Create)

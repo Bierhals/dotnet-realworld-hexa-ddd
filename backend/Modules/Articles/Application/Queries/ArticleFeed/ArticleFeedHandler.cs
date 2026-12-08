@@ -12,25 +12,25 @@ public sealed class ArticleFeedHandler(
     ICurrentUserAccessor currentUserAccessor) : IQueryHandler<ArticleFeedQuery, ArticleListReadModel>
 {
     public Task<ErrorOr<ArticleListReadModel>> Handle(ArticleFeedQuery query, CancellationToken cancellationToken) =>
-        currentUserAccessor.GetCurrentUsername()
+        currentUserAccessor.GetCurrentUserId()
             .ToErrorOr(Error.Unauthorized("Article.FeedRequiresAuthentication", "A feed can only be read by an authenticated user."))
-            .ThenAsync(async viewerUsername =>
+            .ThenAsync(async viewerId =>
             {
-                var followedAuthors = await profileReader.GetFollowedAuthorsAsync(viewerUsername, cancellationToken);
+                var followedAuthorIds = await profileReader.GetFollowedAuthorIdsAsync(viewerId, cancellationToken);
 
                 var filter = new ArticleListFilter
                 {
-                    Authors = followedAuthors,
+                    AuthorIds = followedAuthorIds,
                     Limit = query.Limit,
                     Offset = query.Offset,
                 };
 
-                var page = await articlesReadRepository.ListAsync(filter, viewerUsername, cancellationToken);
+                var page = await articlesReadRepository.ListAsync(filter, viewerId, cancellationToken);
 
                 var articles = await AuthorProfileResolver.ToReadModelsAsync(
                     page.Articles,
                     profileReader,
-                    viewerUsername,
+                    viewerId,
                     cancellationToken);
 
                 return new ArticleListReadModel(articles, page.TotalCount);

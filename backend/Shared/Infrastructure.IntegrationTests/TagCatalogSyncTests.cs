@@ -35,7 +35,7 @@ namespace Conduit.Shared.Infrastructure.IntegrationTests;
 [Collection(WolverineHostCollection.Name)]
 public sealed class TagCatalogSyncTests : IAsyncLifetime
 {
-    private static readonly Username Author = Username.Rehydrate("the-author");
+    private static readonly UserId Author = UserId.From(Guid.NewGuid());
 
     private readonly string _databasePath =
         Path.Combine(Path.GetTempPath(), $"conduit-tag-sync-{Guid.NewGuid():N}.db");
@@ -192,7 +192,7 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
     }
 
     private static ArticleSnapshot Snapshot(int revision, params string[] tagNames) =>
-        new(Guid.NewGuid(), revision, "a-slug", "A title", "A description", "the-author", tagNames, DateTime.UtcNow, DateTime.UtcNow);
+        new(Guid.NewGuid(), revision, "a-slug", "A title", "A description", Guid.NewGuid(), tagNames, DateTime.UtcNow, DateTime.UtcNow);
 
     private async Task SendAsync(object message) =>
         await _host.TrackActivity().Timeout(TimeSpan.FromSeconds(30)).SendMessageAndWaitAsync(message);

@@ -37,11 +37,11 @@ public sealed class ArticleConfiguration : IEntityTypeConfiguration<Article>
             .HasConversion(body => body.Value, value => ArticleBody.Rehydrate(value))
             .IsRequired();
 
-        builder.Property(article => article.Author)
-            .HasConversion(author => author.Value, value => Username.Rehydrate(value))
-            .HasMaxLength(UsernameLengthIsInRange.MaximumLength)
+        // The author's user id, a plain column: accounts live in the Identity module.
+        builder.Property(article => article.AuthorId)
+            .HasConversion(id => id.Value, value => UserId.From(value))
             .IsRequired();
-        builder.HasIndex(article => article.Author);
+        builder.HasIndex(article => article.AuthorId);
 
         builder.Property(article => article.CreatedAtUtc).IsRequired();
         builder.Property(article => article.UpdatedAtUtc).IsRequired();

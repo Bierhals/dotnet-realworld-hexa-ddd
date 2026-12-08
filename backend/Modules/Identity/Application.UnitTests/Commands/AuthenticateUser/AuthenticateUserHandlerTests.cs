@@ -12,17 +12,18 @@ namespace Conduit.Identity.Application.UnitTests.Commands.AuthenticateUser;
 public class AuthenticateUserHandlerTests
 {
     [Fact]
-    public async Task Authenticating_with_correct_credentials_returns_the_username()
+    public async Task Authenticating_with_correct_credentials_returns_the_user_id()
     {
         var usersRepository = new FakeUsersRepository();
-        usersRepository.Add(RegisterUser(email: "jake@jake.jake", username: "jake", password: "s3cret!"));
+        var user = RegisterUser(email: "jake@jake.jake", username: "jake", password: "s3cret!");
+        usersRepository.Add(user);
         var handler = CreateHandler(usersRepository);
         var command = new AuthenticateUserCommand { Email = "jake@jake.jake", Password = "s3cret!" };
 
         var result = await handler.Handle(command, CancellationToken.None);
 
         result.IsError.ShouldBeFalse();
-        result.Value.ShouldBe("jake");
+        result.Value.ShouldBe(user.Id.Value);
     }
 
     [Fact]

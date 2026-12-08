@@ -11,10 +11,10 @@ public sealed class ArticleFavoritesRepository(ArticlesDbContext dbContext) : IA
 {
     public Task<ArticleFavorite?> GetAsync(
         ArticleId articleId,
-        Username username,
+        UserId userId,
         CancellationToken cancellationToken = default) =>
         dbContext.ArticleFavorites.FirstOrDefaultAsync(
-            favorite => favorite.ArticleId == articleId && favorite.Username == username,
+            favorite => favorite.ArticleId == articleId && favorite.UserId == userId,
             cancellationToken);
 
     public void Add(ArticleFavorite favorite) => dbContext.ArticleFavorites.Add(favorite);

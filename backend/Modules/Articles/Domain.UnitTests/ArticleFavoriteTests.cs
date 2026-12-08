@@ -10,7 +10,7 @@ public class ArticleFavoriteTests
 {
     private static readonly ArticleId Article = ArticleId.New();
 
-    private static Username User(string name) => Username.Create(name).Value;
+    private static UserId User(string name) => TestUsers.Id(name);
 
     [Fact]
     public void Favoriting_an_article_records_who_favorited_which_article()
@@ -18,8 +18,8 @@ public class ArticleFavoriteTests
         var favorite = ArticleFavorite.Create(Article, User("bob"));
 
         favorite.ArticleId.ShouldBe(Article);
-        favorite.Username.Value.ShouldBe("bob");
-        favorite.DomainEvents.OfType<ArticleFavoritedDomainEvent>().Single().Username.ShouldBe("bob");
+        favorite.UserId.ShouldBe(User("bob"));
+        favorite.DomainEvents.OfType<ArticleFavoritedDomainEvent>().Single().UserId.ShouldBe(User("bob").Value);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class ArticleFavoriteTests
         favorite.Remove();
 
         var unfavorited = favorite.DomainEvents.OfType<ArticleUnfavoritedDomainEvent>().Single();
-        unfavorited.Username.ShouldBe("bob");
+        unfavorited.UserId.ShouldBe(User("bob").Value);
         unfavorited.ArticleId.ShouldBe(Article.Value);
     }
 }

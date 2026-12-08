@@ -57,7 +57,7 @@ public class CreateCommentHandlerTests
 
         var result = await Comment("how-to-train-your-dragon");
 
-        result.Value.Author.Username.ShouldBe("bob");
+        result.Value.Author.ShouldBe(FakeProfileReader.Unknown);
         result.Value.Author.Bio.ShouldBeNull();
     }
 

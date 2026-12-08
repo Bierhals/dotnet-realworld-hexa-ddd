@@ -13,7 +13,7 @@ public class CurrentUserHandlerTests
     public async Task Fetching_the_current_user_returns_their_data_with_a_freshly_generated_token()
     {
         var usersReadRepository = new FakeUsersReadRepository();
-        usersReadRepository.AddUser(new User
+        var jakeId = usersReadRepository.AddUser(new User
         {
             Username = "jake",
             Email = "jake@jake.jake",
@@ -21,7 +21,7 @@ public class CurrentUserHandlerTests
             Image = null,
             Token = "stale-token",
         });
-        var handler = new CurrentUserHandler(new StubCurrentUserAccessor("jake"), usersReadRepository, new StubTokenGenerator());
+        var handler = new CurrentUserHandler(new StubCurrentUserAccessor(jakeId), usersReadRepository, new StubTokenGenerator());
 
         var result = await handler.Handle(new CurrentUserQuery(), CancellationToken.None);
 
@@ -29,7 +29,7 @@ public class CurrentUserHandlerTests
         result.Value.Username.ShouldBe("jake");
         result.Value.Email.ShouldBe("jake@jake.jake");
         result.Value.Bio.ShouldBe("I work at statefarm");
-        result.Value.Token.ShouldBe("token-for-jake");
+        result.Value.Token.ShouldBe($"token-for-{jakeId}");
     }
 
     [Fact]

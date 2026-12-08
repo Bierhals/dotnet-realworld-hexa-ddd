@@ -14,7 +14,7 @@ public class ArticleTests
     private static readonly DateTime PublishedAt = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime EditedAt = new(2026, 2, 2, 12, 0, 0, DateTimeKind.Utc);
 
-    private static Username User(string name) => Username.Create(name).Value;
+    private static UserId User(string name) => TestUsers.Id(name);
 
     private static TagName Tag(string name) => TagName.Create(name).Value;
 
@@ -35,7 +35,7 @@ public class ArticleTests
         article.Slug.Value.ShouldBe("how-to-train-your-dragon");
         article.CreatedAtUtc.ShouldBe(PublishedAt);
         article.UpdatedAtUtc.ShouldBe(PublishedAt);
-        article.DomainEvents.OfType<ArticlePublishedDomainEvent>().Single().Article.Author.ShouldBe("alice");
+        article.DomainEvents.OfType<ArticlePublishedDomainEvent>().Single().Article.AuthorId.ShouldBe(User("alice").Value);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class ArticleTests
         state.Slug.ShouldBe("how-to-train-your-dragon");
         state.Title.ShouldBe("How to train your dragon");
         state.Description.ShouldBe("Ever wonder how?");
-        state.Author.ShouldBe("alice");
+        state.AuthorId.ShouldBe(User("alice").Value);
         state.Tags.ShouldBe(["dragons", "training"], ignoreOrder: true);
         state.CreatedAtUtc.ShouldBe(PublishedAt);
         state.UpdatedAtUtc.ShouldBe(PublishedAt);

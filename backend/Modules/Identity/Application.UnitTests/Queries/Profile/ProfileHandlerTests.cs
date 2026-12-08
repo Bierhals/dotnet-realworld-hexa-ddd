@@ -31,7 +31,7 @@ public class ProfileHandlerTests
         usersReadRepository.AddUser(new User { Username = "jake", Email = "jake@jake.jake", Token = "n/a" });
         usersReadRepository.AddUser(new User { Username = "john", Email = "john@jake.jake", Token = "n/a" });
         usersReadRepository.AddFollow(followerUsername: "john", followedUsername: "jake");
-        var handler = new ProfileHandler(new StubCurrentUserAccessor("john"), usersReadRepository);
+        var handler = new ProfileHandler(new StubCurrentUserAccessor(usersReadRepository.IdOf("john")), usersReadRepository);
         var query = new ProfileQuery { Username = "jake" };
 
         var result = await handler.Handle(query, CancellationToken.None);

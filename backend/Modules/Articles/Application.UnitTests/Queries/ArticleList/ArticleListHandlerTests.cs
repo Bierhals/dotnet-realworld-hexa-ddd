@@ -46,13 +46,30 @@ public class ArticleListHandlerTests
         _articles.Seed("first", "alice", ["dragons"], favoritedBy: ["bob"]);
         _articles.Seed("second", "carol");
         _profiles.Seed("alice");
+        _profiles.Seed("bob");
 
         var result = await List(tag: "dragons", author: "alice", favoritedBy: "bob");
 
         result.Value.Articles.ShouldHaveSingleItem().Slug.ShouldBe("first");
         _articles.LastFilter!.Tag.ShouldBe("dragons");
-        _articles.LastFilter.Author.ShouldBe("alice");
-        _articles.LastFilter.FavoritedBy.ShouldBe("bob");
+        _articles.LastFilter.AuthorId.ShouldBe(TestUsers.Id("alice"));
+        _articles.LastFilter.FavoritedById.ShouldBe(TestUsers.Id("bob"));
+    }
+
+    [Theory]
+    [InlineData("nobody", null)]
+    [InlineData(null, "nobody")]
+    public async Task Filtering_by_a_username_that_belongs_to_no_one_returns_an_empty_list(string? author, string? favoritedBy)
+    {
+        _articles.Seed("first", "alice");
+        _profiles.Seed("alice");
+
+        var result = await List(author: author, favoritedBy: favoritedBy);
+
+        result.IsError.ShouldBeFalse();
+        result.Value.Articles.ShouldBeEmpty();
+        result.Value.ArticlesCount.ShouldBe(0);
+        _articles.LastFilter.ShouldBeNull();
     }
 
     [Fact]

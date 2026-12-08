@@ -1,6 +1,8 @@
+using System;
+
 namespace Conduit.Shared.Infrastructure;
 
 public interface ICurrentUserSetter
 {
-    public void SetCurrentUsername(string username);
+    public void SetCurrentUserId(Guid userId);
 }

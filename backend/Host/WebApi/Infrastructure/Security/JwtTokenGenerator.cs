@@ -10,11 +10,11 @@ public class JwtTokenGenerator(IOptions<JwtIssuerOptions> jwtOptions) : ITokenGe
 {
     private readonly JwtIssuerOptions _jwtOptions = jwtOptions.Value;
 
-    public string CreateToken(string username)
+    public string CreateToken(Guid userId)
     {
         var claims = new[]
         {
-            new Claim(JwtRegisteredClaimNames.Sub, username),
+            new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
             new Claim(JwtRegisteredClaimNames.Jti, _jwtOptions.JtiGenerator()),
             new Claim(
                 JwtRegisteredClaimNames.Iat,

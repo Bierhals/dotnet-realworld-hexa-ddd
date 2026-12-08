@@ -21,7 +21,7 @@ public sealed class Article : AggregateRoot<ArticleId>
     public ArticleTitle Title { get; private set; }
     public ArticleDescription Description { get; private set; }
     public ArticleBody Body { get; private set; }
-    public Username Author { get; private set; }
+    public UserId AuthorId { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
     public int Revision { get; private set; }
@@ -34,13 +34,13 @@ public sealed class Article : AggregateRoot<ArticleId>
 
     private Article(
         ArticleId id,
-        Username author,
+        UserId authorId,
         ArticleTitle title,
         ArticleDescription description,
         ArticleBody body,
         DateTime createdAtUtc) : base(id)
     {
-        Author = author;
+        AuthorId = authorId;
         Title = title;
         Description = description;
         Body = body;
@@ -51,14 +51,14 @@ public sealed class Article : AggregateRoot<ArticleId>
     }
 
     public static Article Publish(
-        Username author,
+        UserId authorId,
         ArticleTitle title,
         ArticleDescription description,
         ArticleBody body,
         IReadOnlyCollection<TagName> tagNames,
         DateTime nowUtc)
     {
-        var article = new Article(ArticleId.New(), author, title, description, body, nowUtc);
+        var article = new Article(ArticleId.New(), authorId, title, description, body, nowUtc);
 
         article._tags.AddRange(tagNames.Distinct());
 
@@ -72,14 +72,14 @@ public sealed class Article : AggregateRoot<ArticleId>
     /// changes nothing leaves the article, its revision and its events untouched.
     /// </summary>
     public ErrorOr<Success> Edit(
-        Username editor,
+        UserId editor,
         ArticleTitle? title,
         ArticleDescription? description,
         ArticleBody? body,
         IReadOnlyCollection<TagName>? tagNames,
         DateTime nowUtc)
     {
-        var check = new OnlyTheAuthorCanChangeTheArticle(Author, editor).Check();
+        var check = new OnlyTheAuthorCanChangeTheArticle(AuthorId, editor).Check();
         if (check.IsError)
         {
             return check.Errors;
@@ -124,8 +124,8 @@ public sealed class Article : AggregateRoot<ArticleId>
     /// Checks that the requester may delete the article and announces the deletion. Removing the
     /// aggregate from the store stays with the caller.
     /// </summary>
-    public ErrorOr<Success> Delete(Username requester) =>
-        new OnlyTheAuthorCanChangeTheArticle(Author, requester).Check()
+    public ErrorOr<Success> Delete(UserId requester) =>
+        new OnlyTheAuthorCanChangeTheArticle(AuthorId, requester).Check()
             .Then(_ =>
             {
                 Revision++;
@@ -140,7 +140,7 @@ public sealed class Article : AggregateRoot<ArticleId>
         Slug.Value,
         Title.Value,
         Description.Value,
-        Author.Value,
+        AuthorId.Value,
         [.. _tags.Select(tagName => tagName.Value)],
         CreatedAtUtc,
         UpdatedAtUtc);

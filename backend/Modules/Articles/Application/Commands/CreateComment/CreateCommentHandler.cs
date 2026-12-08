@@ -56,7 +56,7 @@ public sealed class CreateCommentHandler(
                 comment.Body.Value,
                 comment.CreatedAtUtc,
                 comment.UpdatedAtUtc,
-                comment.Author.Value)],
+                comment.AuthorId.Value)],
             profileReader,
             author.Value.Value,
             cancellationToken);

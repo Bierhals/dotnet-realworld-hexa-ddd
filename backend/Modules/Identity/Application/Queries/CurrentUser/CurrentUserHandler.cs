@@ -11,9 +11,9 @@ public sealed class CurrentUserHandler(ICurrentUserAccessor currentUserAccessor,
 {
     public async Task<ErrorOr<User>> Handle(CurrentUserQuery message, CancellationToken cancellationToken)
     {
-        var currentUsername = currentUserAccessor.GetCurrentUsername() ?? throw new UnauthorizedAccessException("No authenticated user.");
+        var currentUserId = currentUserAccessor.GetCurrentUserId() ?? throw new UnauthorizedAccessException("No authenticated user.");
 
-        return await usersReadRepository.GetByUsernameAsync(currentUsername, cancellationToken)
-            .ThenDo(user => user.Token = tokenGenerator.CreateToken(user.Username));
+        return await usersReadRepository.GetByIdAsync(currentUserId, cancellationToken)
+            .ThenDo(user => user.Token = tokenGenerator.CreateToken(currentUserId));
     }
 }

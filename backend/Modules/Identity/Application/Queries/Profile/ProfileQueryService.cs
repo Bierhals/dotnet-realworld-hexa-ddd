@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -8,21 +9,26 @@ namespace Conduit.Identity.Application.Queries.Profile;
 
 internal sealed class ProfileQueryService(IUsersReadRepository usersReadRepository) : IProfileQueryService
 {
-    public async Task<IReadOnlyDictionary<string, ProfileDto>> GetProfilesAsync(
-        IReadOnlyCollection<string> usernames,
-        string? viewerUsername,
+    public async Task<IReadOnlyDictionary<Guid, ProfileDto>> GetProfilesAsync(
+        IReadOnlyCollection<Guid> userIds,
+        Guid? viewerId,
         CancellationToken ct = default
     )
     {
-        var profiles = await usersReadRepository.GetProfilesAsync(usernames, viewerUsername, ct);
+        var profiles = await usersReadRepository.GetProfilesAsync(userIds, viewerId, ct);
         return profiles.ToDictionary(
-            p => p.Username,
-            p => new ProfileDto(p.Username, p.Bio, p.Image, p.Following)
+            p => p.Key,
+            p => new ProfileDto(p.Value.Username, p.Value.Bio, p.Value.Image, p.Value.Following)
         );
     }
 
-    public Task<IReadOnlyCollection<string>> GetFollowedUsernamesAsync(
-        string followerUsername,
+    public Task<IReadOnlyCollection<Guid>> GetFollowedUserIdsAsync(
+        Guid followerId,
         CancellationToken ct = default
-    ) => usersReadRepository.GetFollowedUsernamesAsync(followerUsername, ct);
+    ) => usersReadRepository.GetFollowedUserIdsAsync(followerId, ct);
+
+    public Task<Guid?> FindUserIdAsync(
+        string username,
+        CancellationToken ct = default
+    ) => usersReadRepository.FindUserIdAsync(username, ct);
 }

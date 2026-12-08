@@ -42,7 +42,7 @@ public class DeleteArticleHandlerTests
         _comments.Seed(Comment.Post(
             CommentId.From(1),
             article.Id,
-            Username.Create("bob").Value,
+            TestUsers.UserId("bob"),
             CommentBody.Create("nice one").Value,
             CommentedAt));
         _favorites.Seed(article.Id, "bob");
@@ -62,7 +62,7 @@ public class DeleteArticleHandlerTests
         _comments.Seed(Comment.Post(
             CommentId.From(1),
             other.Id,
-            Username.Create("bob").Value,
+            TestUsers.UserId("bob"),
             CommentBody.Create("elsewhere").Value,
             CommentedAt));
         _favorites.Seed(other.Id, "bob");

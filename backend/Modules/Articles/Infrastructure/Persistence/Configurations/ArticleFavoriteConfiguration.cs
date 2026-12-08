@@ -23,13 +23,12 @@ public sealed class ArticleFavoriteConfiguration : IEntityTypeConfiguration<Arti
             .HasConversion(id => id.Value, value => ArticleId.Rehydrate(value.ToString()))
             .IsRequired();
 
-        builder.Property(favorite => favorite.Username)
-            .HasConversion(username => username.Value, value => Username.Rehydrate(value))
-            .HasMaxLength(UsernameLengthIsInRange.MaximumLength)
+        builder.Property(favorite => favorite.UserId)
+            .HasConversion(id => id.Value, value => UserId.From(value))
             .IsRequired();
 
         // An account can favorite an article once.
-        builder.HasIndex(favorite => new { favorite.ArticleId, favorite.Username }).IsUnique();
+        builder.HasIndex(favorite => new { favorite.ArticleId, favorite.UserId }).IsUnique();
 
         builder.Ignore(favorite => favorite.DomainEvents);
     }

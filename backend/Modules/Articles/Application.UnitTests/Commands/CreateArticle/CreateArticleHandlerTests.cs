@@ -35,7 +35,7 @@ public class CreateArticleHandlerTests
 
         result.IsError.ShouldBeFalse();
         result.Value.ShouldBe("how-to-train-your-dragon");
-        _articles.Articles.ShouldHaveSingleItem().Author.Value.ShouldBe("alice");
+        _articles.Articles.ShouldHaveSingleItem().AuthorId.ShouldBe(TestUsers.UserId("alice"));
         _unitOfWork.SaveCount.ShouldBe(1);
     }
 

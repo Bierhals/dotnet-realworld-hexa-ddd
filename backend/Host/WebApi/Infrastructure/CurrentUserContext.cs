@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Security.Claims;
 using Conduit.Shared.Application;
@@ -9,12 +10,17 @@ namespace Conduit.Host.WebApi.Infrastructure;
 public sealed class CurrentUserContext(IHttpContextAccessor httpContextAccessor)
     : ICurrentUserAccessor, ICurrentUserSetter
 {
-    private string? _username;
+    private Guid? _userId;
 
-    public void SetCurrentUsername(string username) => _username = username;
+    public void SetCurrentUserId(Guid userId) => _userId = userId;
 
-    public string? GetCurrentUsername() =>
-        _username ??= httpContextAccessor
-            .HttpContext?.User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)
-            ?.Value;
+    // A token whose subject is not a user id - such as one issued while the subject was still the
+    // username - identifies nobody.
+    public Guid? GetCurrentUserId() =>
+        _userId ??= Guid.TryParse(
+            httpContextAccessor.HttpContext?.User.Claims
+                .FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value,
+            out var userId)
+            ? userId
+            : null;
 }

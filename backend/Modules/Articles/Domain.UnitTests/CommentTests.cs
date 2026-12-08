@@ -13,7 +13,7 @@ public class CommentTests
     private static readonly DateTime PostedAt = new(2026, 1, 2, 12, 0, 0, DateTimeKind.Utc);
     private static readonly ArticleId Article = ArticleId.New();
 
-    private static Username User(string name) => Username.Create(name).Value;
+    private static UserId User(string name) => TestUsers.Id(name);
 
     private static Comment AComment(string author = "bob", int number = 1) =>
         Comment.Post(
@@ -30,7 +30,7 @@ public class CommentTests
 
         comment.Id.Value.ShouldBe(7);
         comment.ArticleId.ShouldBe(Article);
-        comment.Author.Value.ShouldBe("bob");
+        comment.AuthorId.ShouldBe(User("bob"));
         comment.CreatedAtUtc.ShouldBe(PostedAt);
         comment.UpdatedAtUtc.ShouldBe(PostedAt);
         comment.DomainEvents.OfType<CommentAddedDomainEvent>().Single().CommentId.ShouldBe(7);

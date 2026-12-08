@@ -19,7 +19,7 @@ public sealed class ArticlesIntegrationEventTranslatorTests
         Slug: "dragons",
         Title: "Dragons",
         Description: "about dragons",
-        Author: "the-author",
+        AuthorId: Guid.NewGuid(),
         Tags: ["dragons", "training"],
         CreatedAtUtc: new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
         UpdatedAtUtc: new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc));
@@ -30,7 +30,7 @@ public sealed class ArticlesIntegrationEventTranslatorTests
         State.Slug,
         State.Title,
         State.Description,
-        State.Author,
+        State.AuthorId,
         State.Tags,
         State.CreatedAtUtc,
         State.UpdatedAtUtc);
