@@ -9,7 +9,10 @@
         "contentHash": "KczR2nV7ooeimtZxAawPht/FJUHnX+uoWy7y4pba+iaRQBwUM2NwtiqZg+/FpZDHUf2RkkzveGkhMTWDNzmDUA=="
       },
       "conduit.identity.contracts": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Conduit.Shared.Contracts": "[1.0.0, )"
+        }
       },
       "conduit.identity.domain": {
         "type": "Project",
@@ -25,6 +28,9 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.15, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.15, )"
         }
+      },
+      "conduit.shared.contracts": {
+        "type": "Project"
       },
       "conduit.shared.domain": {
         "type": "Project",

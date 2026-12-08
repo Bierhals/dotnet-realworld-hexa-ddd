@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Identity.Application.Commands.RegisterUser;
@@ -10,6 +11,8 @@ namespace Conduit.Identity.Application.UnitTests.Commands.RegisterUser;
 
 public class RegisterUserHandlerTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
+
     [Fact]
     public async Task Registering_with_a_new_email_and_username_succeeds_and_returns_the_username()
     {
@@ -77,8 +80,49 @@ public class RegisterUserHandlerTests
         usersRepository.Users.ShouldBeEmpty();
     }
 
-    private static RegisterUserHandler CreateHandler(FakeUsersRepository usersRepository) =>
-        new(new FakeUnitOfWork(), usersRepository, new(usersRepository), new(usersRepository), new FakePasswordHasher());
+    [Fact]
+    public async Task Registering_with_a_recently_released_username_fails()
+    {
+        var usersRepository = new FakeUsersRepository();
+        var releasedUsernames = new FakeReleasedUsernamesRepository();
+        await releasedUsernames.AddAsync(ReleasedUsername.Release(Username.Create("jake").Value, Now.UtcDateTime.AddHours(-23)), CancellationToken.None);
+        var handler = CreateHandler(usersRepository, releasedUsernames);
+        var command = new RegisterUserCommand { Username = "jake", Email = "jake@jake.jake", Password = "s3cret!" };
+
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        result.IsError.ShouldBeTrue();
+        result.FirstError.Code.ShouldBe("User.UsernameRecentlyReleased");
+        usersRepository.Users.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Registering_with_a_released_username_succeeds_once_its_lock_period_has_passed()
+    {
+        var usersRepository = new FakeUsersRepository();
+        var releasedUsernames = new FakeReleasedUsernamesRepository();
+        await releasedUsernames.AddAsync(ReleasedUsername.Release(Username.Create("jake").Value, Now.UtcDateTime.AddDays(-1)), CancellationToken.None);
+        var handler = CreateHandler(usersRepository, releasedUsernames);
+        var command = new RegisterUserCommand { Username = "jake", Email = "jake@jake.jake", Password = "s3cret!" };
+
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        result.IsError.ShouldBeFalse();
+        usersRepository.Users.ShouldHaveSingleItem().Username.Value.ShouldBe("jake");
+    }
+
+    private static RegisterUserHandler CreateHandler(
+        FakeUsersRepository usersRepository,
+        FakeReleasedUsernamesRepository? releasedUsernames = null) =>
+        new(
+            new FakeUnitOfWork(),
+            usersRepository,
+            new(usersRepository),
+            new(usersRepository),
+            new(releasedUsernames ?? new FakeReleasedUsernamesRepository()),
+            new FakePasswordHasher(),
+            new UsernameChangeOptions(),
+            new StubTimeProvider(Now));
 
     private static User RegisterUser(string email, string username) =>
         User.RegisterNewUser(UserEmail.Create(email).Value, Username.Create(username).Value, "hashed-password");

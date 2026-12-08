@@ -1,3 +1,4 @@
+using System;
 using Conduit.Identity.Domain.Events;
 using Conduit.Identity.Domain.Rules;
 using Conduit.Identity.Domain.ValueObjects;
@@ -13,6 +14,7 @@ public sealed class User : AggregateRoot<UserId>
     public string? Bio { get; private set; }
     public UserImage? Image { get; private set; }
     public string PasswordHash { get; private set; }
+    public DateTime? UsernameChangedAtUtc { get; private set; }
 
 #pragma warning disable CS8618 // Ein Non-Nullable-Feld muss beim Beenden des Konstruktors einen Wert ungleich NULL enthalten. Fügen Sie ggf. den „erforderlichen“ Modifizierer hinzu, oder deklarieren Sie den Modifizierer als NULL-Werte zulassend.
     private User() { } // für EF Core
@@ -40,16 +42,24 @@ public sealed class User : AggregateRoot<UserId>
         AddDomainEvent(new PasswordChangedDomainEvent(Username.Value));
     }
 
-    public ErrorOr<Success> ChangeUsername(Username newUsername)
+    /// <summary>
+    /// Renames the user. Other modules store the username instead of the user's id and catch up
+    /// through an integration event that is delivered asynchronously and unordered. Allowing only
+    /// one rename per <paramref name="lockPeriod"/> means two renames of the same user can never
+    /// overtake each other on the way.
+    /// </summary>
+    public ErrorOr<Success> ChangeUsername(Username newUsername, DateTime nowUtc, TimeSpan lockPeriod)
     {
-        var usernameCheck = new NewUsernameMustBeDifferent(newUsername, Username).Check();
-        if (usernameCheck.IsError)
+        var check = new NewUsernameMustBeDifferent(newUsername, Username).Check()
+            .Then(_ => new UsernameCanOnlyBeChangedOncePerLockPeriod(UsernameChangedAtUtc, nowUtc, lockPeriod).Check());
+        if (check.IsError)
         {
-            return usernameCheck.Errors;
+            return check.Errors;
         }
 
         var previousUsername = Username.Value;
         Username = newUsername;
+        UsernameChangedAtUtc = nowUtc;
         AddDomainEvent(new UsernameChangedDomainEvent(previousUsername, Username.Value));
         return Result.Success;
     }

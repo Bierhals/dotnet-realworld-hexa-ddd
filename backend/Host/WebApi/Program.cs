@@ -52,7 +52,8 @@ var connectionString = defaultDatabaseConnectionString;
 // take the database provider from the environment variable or use hard-coded database provider
 var databaseProvider = Environment.GetEnvironmentVariable("DATABASE_PROVIDER") ?? defaultDatabaseProvider;
 
-builder.Services.AddIdentityApplication();
+builder.Services.AddIdentityApplication(options =>
+    builder.Configuration.GetSection(UsernameChangeOptions.SectionName).Bind(options));
 builder.Services.AddTagsApplication();
 builder.Services.AddArticlesApplication();
 

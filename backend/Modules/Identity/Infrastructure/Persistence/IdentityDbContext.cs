@@ -8,6 +8,7 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<UserFollow> UserFollows => Set<UserFollow>();
+    public DbSet<ReleasedUsername> ReleasedUsernames => Set<ReleasedUsername>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

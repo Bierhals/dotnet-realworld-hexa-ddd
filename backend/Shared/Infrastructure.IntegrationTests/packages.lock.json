@@ -1017,7 +1017,10 @@
         }
       },
       "conduit.identity.contracts": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Conduit.Shared.Contracts": "[1.0.0, )"
+        }
       },
       "conduit.identity.domain": {
         "type": "Project",
