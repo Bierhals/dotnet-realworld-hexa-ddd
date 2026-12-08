@@ -9,6 +9,7 @@ using Conduit.Articles.Domain;
 using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Articles.Infrastructure;
 using Conduit.Articles.Infrastructure.Persistence;
+using Conduit.Shared.Infrastructure.Messaging;
 using Conduit.Tags.Core.Application;
 using Conduit.Tags.Core.Infrastructure;
 using Conduit.Tags.Core.Infrastructure.Persistence;
@@ -66,6 +67,7 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
             options.OnAnyException()
                 .RetryWithCooldown(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero);
 
+            options.AddDomainEventMessaging();
             options.AddArticlesMessaging(useRabbitMq: false)
                 .AddTagsMessaging(useRabbitMq: false);
 

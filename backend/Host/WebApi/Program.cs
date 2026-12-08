@@ -116,6 +116,7 @@ builder.UseWolverine(options =>
         options.Policies.UseDurableOutboxOnAllSendingEndpoints();
     }
 
+    options.AddDomainEventMessaging();
     options.AddIdentityMessaging(useRabbitMq)
         .AddTagsMessaging(useRabbitMq)
         .AddArticlesMessaging(useRabbitMq);

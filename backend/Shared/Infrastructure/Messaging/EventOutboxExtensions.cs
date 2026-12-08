@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Conduit.Shared.Application.DomainEvents;
 using Conduit.Shared.Contracts;
 using Conduit.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -13,10 +14,11 @@ namespace Conduit.Shared.Infrastructure.Messaging;
 
 /// <summary>
 /// The one place where an aggregate's domain events meet messaging. Every module's unit of work
-/// routes its save through here. Domain events stay in memory: only the integration events a module
-/// translates them into are handed to Wolverine's outbox. See docs/domain-events.md.
+/// saves through here. Two kinds of events go into Wolverine's outbox: integration events for other
+/// modules, and domain events the module reacts to itself. All other domain events stay in memory.
+/// See docs/domain-events.md.
 /// </summary>
-public static class IntegrationEventOutboxExtensions
+public static class EventOutboxExtensions
 {
     // The LoggerMessage source generator requires a partial class, which a static extension class
     // can't be combined with here, so the delegate-based LoggerMessage.Define API is used instead.
@@ -35,13 +37,16 @@ public static class IntegrationEventOutboxExtensions
             "Domain event {EventType} {EventId}: {DomainEvent}");
 
     /// <summary>
-    /// Collects the domain events raised by the tracked aggregates, translates them into
-    /// integration events, hands those to Wolverine, and commits them together with the change in a
-    /// single transaction.
+    /// Collects the domain events of the tracked aggregates, puts the resulting events into the
+    /// outbox, and commits them together with the change in one transaction.
     /// </summary>
     /// <param name="translate">
     /// The module's translator: turns one domain event into the integration events other modules may
     /// react to, or none for a domain event that is of no interest outside the module.
+    /// </param>
+    /// <param name="handlerRegistry">
+    /// The domain event types with a registered <see cref="IDomainEventHandler{TEvent}"/>. These go
+    /// into the outbox unchanged.
     /// </param>
     /// <remarks>
     /// Wolverine has to own the save: <c>SaveChangesAndFlushMessagesAsync</c> writes the entity
@@ -52,10 +57,11 @@ public static class IntegrationEventOutboxExtensions
     ///
     /// Delivery is at-least-once and unordered, so handlers must be idempotent.
     /// </remarks>
-    public static async Task SaveChangesAndPublishIntegrationEventsAsync<TDbContext>(
+    public static async Task SaveChangesAndPublishEventsAsync<TDbContext>(
         this IDbContextOutbox<TDbContext> outbox,
         TDbContext context,
         Func<IDomainEvent, IEnumerable<IIntegrationEvent>> translate,
+        DomainEventHandlerRegistry handlerRegistry,
         ILogger logger,
         CancellationToken cancellationToken)
         where TDbContext : DbContext
@@ -73,6 +79,11 @@ public static class IntegrationEventOutboxExtensions
                 var eventType = domainEvent.GetType().Name;
                 LogDomainEvent(logger, eventType, domainEvent.Id, domainEvent.OccurredOnUtc, null);
                 LogDomainEventPayload(logger, eventType, domainEvent.Id, domainEvent, null);
+
+                if (handlerRegistry.HasHandler(domainEvent))
+                {
+                    await outbox.PublishAsync(domainEvent);
+                }
 
                 foreach (var integrationEvent in translate(domainEvent))
                 {

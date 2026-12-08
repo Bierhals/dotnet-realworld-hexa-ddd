@@ -252,16 +252,17 @@ public interface IDomainEvent
 
 public abstract record DomainEvent : IDomainEvent
 {
-    public Guid Id { get; } = Guid.NewGuid();
-    public DateTime OccurredOnUtc { get; } = DateTime.UtcNow;
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public DateTime OccurredOnUtc { get; init; } = DateTime.UtcNow;
 }
 
 public sealed record ArticlePublishedDomainEvent(ArticleState Article) : DomainEvent;
 ```
 
-**Processing:** domain events stay in memory. When the unit of work saves,
-the module translates them into integration events, and only those go into
-the outbox, in the same transaction as the change. The Application layer only
+**Processing:** domain events stay in their module. When the unit of work
+saves, it puts the translated integration events into the outbox, in the same
+transaction as the change. Domain events with a handler in the same module go
+there too, but only to a local queue. The Application layer only
 calls `IUnitOfWork.SaveChangesAsync()`. Details in
 [Domain Events](domain-events.md).
 

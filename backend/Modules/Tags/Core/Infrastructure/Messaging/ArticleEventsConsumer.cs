@@ -26,7 +26,7 @@ namespace Conduit.Tags.Core.Infrastructure.Messaging;
 /// record changes nothing.
 /// </remarks>
 [NonTransactional]
-public sealed class ArticleEventsHandler(
+public sealed class ArticleEventsConsumer(
     ICommandHandler<UpdateArticleTagsCommand> updateArticleTags,
     ICommandHandler<RemoveArticleTagsCommand> removeArticleTags)
 {

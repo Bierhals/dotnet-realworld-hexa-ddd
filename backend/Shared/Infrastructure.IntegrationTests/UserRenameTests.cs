@@ -26,6 +26,7 @@ using Conduit.Identity.Infrastructure.Persistence;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
 using Conduit.Shared.Application.Optional;
+using Conduit.Shared.Infrastructure.Messaging;
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -77,6 +78,7 @@ public sealed class UserRenameTests : IAsyncLifetime
         builder.UseWolverine(options =>
         {
             options.PersistMessagesWithSqlite(ConnectionString);
+            options.AddDomainEventMessaging();
             options.AddIdentityMessaging(useRabbitMq: false)
                 .AddArticlesMessaging(useRabbitMq: false);
         });

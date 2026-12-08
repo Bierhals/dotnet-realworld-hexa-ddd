@@ -9,8 +9,8 @@ namespace Conduit.Articles.Infrastructure.Messaging;
 /// <summary>
 /// Decides which of the module's domain events other modules get to hear about, and in which form,
 /// so that nothing outside Articles ever sees a domain type. Runs in the unit of work while it
-/// saves: the integration events go into the outbox in the same transaction as the change. Every
-/// other domain event stays in memory - see docs/domain-events.md.
+/// saves: the integration events go into the outbox in the same transaction as the change. Domain
+/// events the module reacts to itself do not pass through here - see docs/domain-events.md.
 /// </summary>
 public static class ArticlesIntegrationEventTranslator
 {

@@ -1,10 +1,9 @@
-using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Articles.Application.Commands.DeleteArticle;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
-using Conduit.Articles.Domain;
-using Conduit.Articles.Domain.ValueObjects;
+using Conduit.Articles.Domain.Events;
 using ErrorOr;
 using Shouldly;
 
@@ -12,15 +11,11 @@ namespace Conduit.Articles.Application.UnitTests.Commands.DeleteArticle;
 
 public class DeleteArticleHandlerTests
 {
-    private static readonly DateTime CommentedAt = new(2026, 1, 2, 12, 0, 0, DateTimeKind.Utc);
-
     private readonly FakeArticlesRepository _articles = new();
-    private readonly FakeCommentsRepository _comments = new();
-    private readonly FakeArticleFavoritesRepository _favorites = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
 
     private Task<ErrorOr<Success>> Delete(string slug, string? requester = "alice") =>
-        new DeleteArticleHandler(_articles, _comments, _favorites, _unitOfWork, new StubCurrentUserAccessor(requester))
+        new DeleteArticleHandler(_articles, _unitOfWork, new StubCurrentUserAccessor(requester))
             .Handle(new DeleteArticleCommand { Slug = slug }, CancellationToken.None);
 
     [Fact]
@@ -36,41 +31,14 @@ public class DeleteArticleHandlerTests
     }
 
     [Fact]
-    public async Task A_deleted_article_takes_its_comments_and_favorites_with_it()
+    public async Task Deleting_an_article_announces_it_so_that_its_comments_and_favorites_can_follow()
     {
         var article = _articles.Seed();
-        _comments.Seed(Comment.Post(
-            CommentId.From(1),
-            article.Id,
-            TestUsers.UserId("bob"),
-            CommentBody.Create("nice one").Value,
-            CommentedAt));
-        _favorites.Seed(article.Id, "bob");
-
-        var result = await Delete("how-to-train-your-dragon");
-
-        result.IsError.ShouldBeFalse();
-        _comments.Comments.ShouldBeEmpty();
-        _favorites.Favorites.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task Deleting_an_article_leaves_another_articles_comments_and_favorites_alone()
-    {
-        var article = _articles.Seed();
-        var other = _articles.Seed("Another dragon story", "alice");
-        _comments.Seed(Comment.Post(
-            CommentId.From(1),
-            other.Id,
-            TestUsers.UserId("bob"),
-            CommentBody.Create("elsewhere").Value,
-            CommentedAt));
-        _favorites.Seed(other.Id, "bob");
 
         await Delete("how-to-train-your-dragon");
 
-        _comments.Comments.ShouldHaveSingleItem();
-        _favorites.CountFor(other.Id).ShouldBe(1);
+        article.DomainEvents.OfType<ArticleDeletedDomainEvent>().ShouldHaveSingleItem()
+            .ArticleId.ShouldBe(article.Id.Value);
     }
 
     [Fact]
