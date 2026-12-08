@@ -260,10 +260,9 @@ public sealed record ArticlePublishedDomainEvent(ArticleState Article) : DomainE
 ```
 
 **Processing:** domain events stay in their module. When the unit of work
-saves, the module translates them into integration events for other modules
-and puts those into the outbox, in the same transaction as the change. A
-domain event the module itself reacts to asynchronously goes into the outbox
-as well and is delivered to a local queue only. The Application layer only
+saves, it puts the translated integration events into the outbox, in the same
+transaction as the change. Domain events the module reacts to itself go there
+too, but only to a local queue. The Application layer only
 calls `IUnitOfWork.SaveChangesAsync()`. Details in
 [Domain Events](domain-events.md).
 

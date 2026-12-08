@@ -25,9 +25,8 @@ using ArticlesUnitOfWork = Conduit.Articles.Application.IUnitOfWork;
 namespace Conduit.Shared.Infrastructure.IntegrationTests;
 
 /// <summary>
-/// Covers the whole path that takes an article's comments and favorites with it: the article is
-/// deleted, its domain event goes through the outbox to a local queue, and the module's own
-/// reactions remove what belonged to it.
+/// Covers the whole path: an article is deleted, its domain event goes through the outbox to a local
+/// queue, and the module's reactions remove its comments and favorites.
 /// </summary>
 [Collection(WolverineHostCollection.Name)]
 public sealed class ArticleDeletionCleanupTests : IAsyncLifetime

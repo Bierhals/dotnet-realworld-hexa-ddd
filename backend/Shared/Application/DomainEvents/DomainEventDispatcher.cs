@@ -7,8 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Conduit.Shared.Application.DomainEvents;
 
 /// <summary>
-/// Hands a domain event to every <see cref="IDomainEventHandler{TEvent}"/> registered for it, one
-/// after the other. A module's messaging adapter calls this for each domain event it receives.
+/// Calls every <see cref="IDomainEventHandler{TEvent}"/> registered for a domain event, one after
+/// the other.
 /// </summary>
 public sealed class DomainEventDispatcher(IServiceProvider serviceProvider)
 {

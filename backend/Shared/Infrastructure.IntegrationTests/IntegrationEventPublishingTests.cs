@@ -27,8 +27,7 @@ namespace Conduit.Shared.Infrastructure.IntegrationTests;
 /// <summary>
 /// Covers the path every module takes when it saves an aggregate: the domain events it raised are
 /// translated into integration events, which are committed together with the change and then
-/// delivered to their handlers out of band. A domain event without a registered reaction never leaves
-/// memory.
+/// delivered to their handlers out of band. A domain event without a reaction stays in memory.
 /// </summary>
 [Collection(WolverineHostCollection.Name)]
 public sealed class IntegrationEventPublishingTests : IAsyncLifetime

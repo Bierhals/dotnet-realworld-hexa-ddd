@@ -22,8 +22,8 @@ public static class ArticlesMessagingExtensions
     {
         options.Discovery.IncludeAssembly(typeof(ArticlesMessagingExtensions).Assembly);
 
-        // The dispatcher finds the reactions to a domain event in the container at run time, so
-        // Wolverine cannot inline it into the generated handler code. Allowed for this one type only.
+        // The dispatcher looks up the reactions in the container at run time. Wolverine forbids that
+        // by default, so it is allowed for this one type.
         options.CodeGeneration.AlwaysUseServiceLocationFor<DomainEventDispatcher>();
 
         if (useRabbitMq)

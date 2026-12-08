@@ -13,7 +13,7 @@ Each module follows a `{Module}.{Layer}[.SubNamespace]` schema:
 | Layer | Namespace pattern | Purpose | Example |
 |---|---|---|---|
 | Domain | `{Module}.Domain[.Entities/ValueObjects/Events]` | Entities, value objects, aggregate roots, domain events, business rules — no outward dependencies | `Articles.Domain.Entities` |
-| Application | `{Module}.Application[.Commands/Queries/DomainEventHandlers]` | Use cases (commands/queries), reactions to the module's own domain events (see [Domain Events §3](domain-events.md#3-reacting-within-the-module)) and the ports they depend on, placed directly next to the use case that consumes them | `Articles.Application.Articles` |
+| Application | `{Module}.Application[.Commands/Queries/DomainEventHandlers]` | Use cases (commands/queries), reactions to the module's own domain events ([Domain Events §3](domain-events.md#3-reacting-within-the-module)) and the ports they depend on, placed directly next to the use case that consumes them | `Articles.Application.Articles` |
 | Infrastructure | `{Module}.Infrastructure[.Persistence/Adapters]` | Adapters implementing Application's ports (EF Core, HTTP clients, ...) | `Articles.Infrastructure.Adapters` |
 | Contracts | `{Module}.Contracts[.Events/Queries/Commands]` | The module's public surface for other modules (see [Modulith Architecture §3](modulith-architecture.md#3-contracts-how-modules-talk-to-each-other)) | `Articles.Contracts.Events` |
 | Api | `{Module}.Api[.Endpoints]` | HTTP endpoints, request/response mapping | `Articles.Api.Endpoints` |

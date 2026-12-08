@@ -45,7 +45,7 @@ public class DomainEventTests
     [Fact]
     public void A_domain_event_read_back_from_JSON_keeps_its_identity_and_time()
     {
-        // A domain event handled asynchronously within its module is stored in the outbox as JSON.
+        // A domain event with a reaction is stored in the outbox as JSON.
         var original = new TestDomainEvent { Value = 42 };
 
         var readBack = JsonSerializer.Deserialize<TestDomainEvent>(JsonSerializer.Serialize(original))!;

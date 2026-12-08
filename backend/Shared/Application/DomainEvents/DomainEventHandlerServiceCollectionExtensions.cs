@@ -7,9 +7,8 @@ namespace Conduit.Shared.Application.DomainEvents;
 public static class DomainEventHandlerServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers a handler and subscribes its event type, so that the unit of work puts events of
-    /// that type into the outbox. The module's messaging still needs a Wolverine handler that hands
-    /// the event to the registered handlers - MessagingArchitectureTests checks that it has one.
+    /// Registers a reaction. From then on, the unit of work puts events of this type into the
+    /// outbox. The module also needs an adapter method for the event type in its messaging.
     /// </summary>
     public static IServiceCollection AddDomainEventHandler<TEvent, THandler>(this IServiceCollection services)
         where TEvent : IDomainEvent
@@ -23,8 +22,8 @@ public static class DomainEventHandlerServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the registry of subscribed domain event types and the dispatcher. Every module's
-    /// unit of work depends on the registry, also when the module subscribes to none.
+    /// Registers <see cref="DomainEventSubscriptions"/> and the dispatcher. Every module's unit of
+    /// work needs them, also without any reaction.
     /// </summary>
     public static IServiceCollection AddDomainEventSubscriptions(this IServiceCollection services)
     {

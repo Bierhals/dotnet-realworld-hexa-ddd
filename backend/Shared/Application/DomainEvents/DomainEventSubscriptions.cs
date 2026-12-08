@@ -11,8 +11,8 @@ namespace Conduit.Shared.Application.DomainEvents;
 public sealed record DomainEventSubscription(Type EventType);
 
 /// <summary>
-/// The domain event types that are handled asynchronously within their module. The unit of work
-/// asks this before it saves: only these events go into the outbox, every other one stays in memory.
+/// The domain event types with a registered reaction. Only these go into the outbox; all other
+/// domain events stay in memory.
 /// </summary>
 public sealed class DomainEventSubscriptions(IEnumerable<DomainEventSubscription> subscriptions)
 {

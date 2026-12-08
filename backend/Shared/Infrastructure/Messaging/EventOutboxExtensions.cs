@@ -14,10 +14,9 @@ namespace Conduit.Shared.Infrastructure.Messaging;
 
 /// <summary>
 /// The one place where an aggregate's domain events meet messaging. Every module's unit of work
-/// routes its save through here. Two kinds of events are handed to Wolverine's outbox: the
-/// integration events a module translates its domain events into, for other modules, and the
-/// domain events the module itself handles asynchronously. Every other domain event stays in
-/// memory. See docs/domain-events.md.
+/// saves through here. Two kinds of events go into Wolverine's outbox: integration events for other
+/// modules, and domain events the module reacts to itself. All other domain events stay in memory.
+/// See docs/domain-events.md.
 /// </summary>
 public static class EventOutboxExtensions
 {
@@ -38,17 +37,16 @@ public static class EventOutboxExtensions
             "Domain event {EventType} {EventId}: {DomainEvent}");
 
     /// <summary>
-    /// Collects the domain events raised by the tracked aggregates, hands Wolverine the integration
-    /// events translated from them and the domain events the module subscribed to, and commits all
-    /// of them together with the change in a single transaction.
+    /// Collects the domain events of the tracked aggregates, puts the resulting events into the
+    /// outbox, and commits them together with the change in one transaction.
     /// </summary>
     /// <param name="translate">
     /// The module's translator: turns one domain event into the integration events other modules may
     /// react to, or none for a domain event that is of no interest outside the module.
     /// </param>
     /// <param name="subscriptions">
-    /// The domain event types that have an <see cref="IDomainEventHandler{TEvent}"/>. Events of these
-    /// types go into the outbox as they are and are delivered to a local queue only.
+    /// The domain event types with a registered <see cref="IDomainEventHandler{TEvent}"/>. These go
+    /// into the outbox unchanged.
     /// </param>
     /// <remarks>
     /// Wolverine has to own the save: <c>SaveChangesAndFlushMessagesAsync</c> writes the entity

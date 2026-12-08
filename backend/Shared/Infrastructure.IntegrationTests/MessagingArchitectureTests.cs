@@ -23,8 +23,8 @@ namespace Conduit.Shared.Infrastructure.IntegrationTests;
 /// <summary>
 /// The translator's signature keeps domain events out of the cross-module path at compile time, but
 /// nothing stops a module from publishing any message through IMessageBus directly. A message only
-/// travels if some module handles it, so checking every handled message type closes that gap. Domain
-/// events may travel too, but only within the module that raises them and only through a local queue.
+/// travels if some module handles it, so checking every handled message type closes that gap. A
+/// domain event may only travel within its own module, through a local queue.
 /// </summary>
 [Collection(WolverineHostCollection.Name)]
 public sealed class MessagingArchitectureTests : IAsyncLifetime

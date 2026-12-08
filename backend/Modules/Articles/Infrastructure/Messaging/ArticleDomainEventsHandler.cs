@@ -7,15 +7,12 @@ using Wolverine.Attributes;
 namespace Conduit.Articles.Infrastructure.Messaging;
 
 /// <summary>
-/// Hands the domain events this module handles asynchronously to the reactions its Application
-/// layer registered for them. A driving adapter like an endpoint: Wolverine stays out of the
-/// Application layer. The unit of work only puts a domain event into the outbox when a reaction is
-/// registered for it, and it is only ever delivered to a local queue - see docs/domain-events.md.
+/// Receives the module's domain events from the local queue and passes them to the reactions of the
+/// Application layer. Keeps Wolverine out of that layer - see docs/domain-events.md.
 /// </summary>
 /// <remarks>
-/// The reactions commit through the module's unit of work, which owns the transaction, so Wolverine's
-/// automatic transaction around this handler is switched off. If one reaction fails, the message is
-/// retried as a whole and the reactions that already ran run again, which they have to tolerate.
+/// The reactions save through the unit of work, so Wolverine's own transaction is switched off.
+/// If one reaction fails, the message is retried and all reactions run again.
 /// </remarks>
 [NonTransactional]
 public sealed class ArticleDomainEventsHandler(DomainEventDispatcher dispatcher)
