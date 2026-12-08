@@ -20,6 +20,7 @@ using Conduit.Identity.Application.Commands.RegisterUser;
 using Conduit.Identity.Application.Commands.UpdateUser;
 using Conduit.Identity.Application.Queries.CurrentUser;
 using Conduit.Identity.Application.Queries.Profile;
+using Conduit.Identity.Contracts.Queries;
 using Conduit.Identity.Infrastructure;
 using Conduit.Identity.Infrastructure.Persistence;
 using Conduit.Shared.Application;
@@ -171,8 +172,7 @@ public sealed class UserRenameTests : IAsyncLifetime
 
         var article = await ArticleAsync(slug, viewer: null);
 
-        article.Author.ShouldBe(AuthorProfile.Unknown);
-        article.Author.Username.ShouldBe("???");
+        article.Author.ShouldBe(new AuthorProfile(ProfileDto.UnknownUsername, null, null, false));
     }
 
     /// <summary>

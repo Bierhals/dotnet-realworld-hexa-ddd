@@ -19,6 +19,7 @@ public sealed record ArticleSnapshot(
     string Slug,
     string Title,
     string Description,
+    Guid AuthorId,
     IReadOnlyList<string> Tags,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc);

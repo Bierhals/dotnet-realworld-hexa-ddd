@@ -8,10 +8,13 @@ using Conduit.Articles.Application;
 namespace Conduit.Articles.Application.UnitTests.TestDoubles;
 
 /// <summary>
-/// Stands in for the Identity module: only seeded users have an account.
+/// Stands in for the Identity module: only seeded users have an account. Any other id gets
+/// <see cref="Unknown"/>, as the port promises.
 /// </summary>
 internal sealed class FakeProfileReader : IProfileReader
 {
+    public static AuthorProfile Unknown { get; } = new("~unknown", null, null, false);
+
     private readonly Dictionary<Guid, AuthorProfile> _profiles = [];
     private readonly Dictionary<Guid, List<Guid>> _following = [];
 
@@ -31,10 +34,12 @@ internal sealed class FakeProfileReader : IProfileReader
             : [];
 
         IReadOnlyDictionary<Guid, AuthorProfile> result = userIds
-            .Where(_profiles.ContainsKey)
+            .Distinct()
             .ToDictionary(
                 userId => userId,
-                userId => _profiles[userId] with { Following = followedByViewer.Contains(userId) });
+                userId => _profiles.TryGetValue(userId, out var profile)
+                    ? profile with { Following = followedByViewer.Contains(userId) }
+                    : Unknown);
 
         return Task.FromResult(result);
     }

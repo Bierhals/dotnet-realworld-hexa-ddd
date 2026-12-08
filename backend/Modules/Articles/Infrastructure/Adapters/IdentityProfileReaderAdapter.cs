@@ -24,20 +24,21 @@ internal sealed partial class IdentityProfileReaderAdapter(
     {
         var profiles = await profileQueryService.GetProfilesAsync(userIds, viewerId, cancellationToken);
 
-        // Authors come from authenticated users and accounts are never deleted, so an id without
-        // an account means the data is inconsistent. The content stays readable regardless.
-        foreach (var orphanedId in userIds.Where(userId => !profiles.ContainsKey(userId)))
+        return userIds.Distinct().ToDictionary(userId => userId, userId => ToAuthorProfile(userId, profiles));
+    }
+
+    private AuthorProfile ToAuthorProfile(Guid userId, IReadOnlyDictionary<Guid, ProfileDto> profiles)
+    {
+        if (!profiles.TryGetValue(userId, out var profile))
         {
-            LogOrphanedAuthor(logger, orphanedId);
+            // Authors come from authenticated users and accounts are never deleted, so an id
+            // without an account means the data is inconsistent. The content stays readable
+            // regardless. Debug only: the same orphan is hit on every read that shows it.
+            LogOrphanedAuthor(logger, userId);
+            profile = ProfileDto.Unknown;
         }
 
-        return profiles.ToDictionary(
-            profile => profile.Key,
-            profile => new AuthorProfile(
-                profile.Value.Username,
-                profile.Value.Bio,
-                profile.Value.Image,
-                profile.Value.Following));
+        return new AuthorProfile(profile.Username, profile.Bio, profile.Image, profile.Following);
     }
 
     public Task<IReadOnlyCollection<Guid>> GetFollowedAuthorIdsAsync(
@@ -50,6 +51,6 @@ internal sealed partial class IdentityProfileReaderAdapter(
         CancellationToken cancellationToken = default) =>
         profileQueryService.FindUserIdAsync(username, cancellationToken);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Author {UserId} has no account in the Identity module")]
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Author {UserId} has no account in the Identity module")]
     private static partial void LogOrphanedAuthor(ILogger logger, Guid userId);
 }

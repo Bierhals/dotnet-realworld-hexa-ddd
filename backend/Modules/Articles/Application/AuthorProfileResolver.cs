@@ -7,9 +7,8 @@ using System.Threading.Tasks;
 namespace Conduit.Articles.Application;
 
 /// <summary>
-/// Turns projections into read models by resolving their authors in a single batched lookup. An
-/// author id without an account falls back to <see cref="AuthorProfile.Unknown"/>, so an orphaned
-/// author never makes an article or comment unreadable.
+/// Turns projections into read models by resolving their authors in a single batched lookup.
+/// <see cref="IProfileReader"/> answers for every id, orphaned authors included.
 /// </summary>
 internal static class AuthorProfileResolver
 {
@@ -35,7 +34,7 @@ internal static class AuthorProfileResolver
             article.UpdatedAt,
             article.Favorited,
             article.FavoritesCount,
-            Resolve(profiles, article.AuthorId)))];
+            profiles[article.AuthorId]))];
     }
 
     public static async Task<IReadOnlyCollection<CommentReadModel>> ToReadModelsAsync(
@@ -55,7 +54,7 @@ internal static class AuthorProfileResolver
             comment.Body,
             comment.CreatedAt,
             comment.UpdatedAt,
-            Resolve(profiles, comment.AuthorId)))];
+            profiles[comment.AuthorId]))];
     }
 
     private static async Task<IReadOnlyDictionary<Guid, AuthorProfile>> GetProfilesAsync(
@@ -66,7 +65,4 @@ internal static class AuthorProfileResolver
         userIds.Count == 0
             ? new Dictionary<Guid, AuthorProfile>()
             : await profileReader.GetAuthorProfilesAsync(userIds, viewerId, cancellationToken);
-
-    private static AuthorProfile Resolve(IReadOnlyDictionary<Guid, AuthorProfile> profiles, Guid authorId) =>
-        profiles.TryGetValue(authorId, out var profile) ? profile : AuthorProfile.Unknown;
 }

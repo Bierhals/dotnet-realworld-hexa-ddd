@@ -15,7 +15,8 @@ public interface IProfileReader
 {
     /// <summary>
     /// Batched on purpose - enriching a list of articles must not turn into one lookup per author.
-    /// Ids without a profile are simply absent from the result.
+    /// Every requested id is in the result: an id without an account gets the placeholder profile
+    /// the account owner provides, so orphaned content stays readable.
     /// </summary>
     public Task<IReadOnlyDictionary<Guid, AuthorProfile>> GetAuthorProfilesAsync(
         IReadOnlyCollection<Guid> userIds,
@@ -34,13 +35,4 @@ public interface IProfileReader
         CancellationToken cancellationToken = default);
 }
 
-public sealed record AuthorProfile(string Username, string? Bio, string? Image, bool Following)
-{
-    /// <summary>
-    /// Shown for an author id that no longer resolves to an account. It cannot clash with a real
-    /// username: question marks are not allowed in one.
-    /// </summary>
-    public const string UnknownUsername = "???";
-
-    public static AuthorProfile Unknown { get; } = new(UnknownUsername, null, null, false);
-}
+public sealed record AuthorProfile(string Username, string? Bio, string? Image, bool Following);

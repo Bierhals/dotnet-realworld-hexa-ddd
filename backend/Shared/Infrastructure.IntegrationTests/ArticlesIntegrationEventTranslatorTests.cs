@@ -30,6 +30,7 @@ public sealed class ArticlesIntegrationEventTranslatorTests
         State.Slug,
         State.Title,
         State.Description,
+        State.AuthorId,
         State.Tags,
         State.CreatedAtUtc,
         State.UpdatedAtUtc);

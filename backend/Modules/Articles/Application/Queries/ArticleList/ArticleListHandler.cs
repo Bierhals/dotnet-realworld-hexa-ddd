@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Shared.Application;
@@ -20,18 +21,35 @@ public sealed class ArticleListHandler(
 
         // The API filters by username, but articles refer to their author by id. A username that
         // belongs to no one cannot match any article.
-        var authorId = await FindUserIdAsync(query.Author, cancellationToken);
-        var favoritedById = await FindUserIdAsync(query.FavoritedBy, cancellationToken);
-        if (authorId is { Found: false } || favoritedById is { Found: false })
+        Guid? authorId = null;
+        if (!string.IsNullOrWhiteSpace(query.Author))
         {
-            return Empty;
+            var author = await FindUserIdAsync(query.Author, cancellationToken);
+            if (author.IsError)
+            {
+                return EmptyWhenNotFound(author.Errors);
+            }
+
+            authorId = author.Value;
+        }
+
+        Guid? favoritedById = null;
+        if (!string.IsNullOrWhiteSpace(query.FavoritedBy))
+        {
+            var favoritedBy = await FindUserIdAsync(query.FavoritedBy, cancellationToken);
+            if (favoritedBy.IsError)
+            {
+                return EmptyWhenNotFound(favoritedBy.Errors);
+            }
+
+            favoritedById = favoritedBy.Value;
         }
 
         var filter = new ArticleListFilter
         {
             Tag = query.Tag,
-            AuthorId = authorId?.Id,
-            FavoritedById = favoritedById?.Id,
+            AuthorId = authorId,
+            FavoritedById = favoritedById,
             Limit = query.Limit,
             Offset = query.Offset,
         };
@@ -47,18 +65,11 @@ public sealed class ArticleListHandler(
         return new ArticleListReadModel(articles, page.TotalCount);
     }
 
-    /// <summary>
-    /// <c>null</c> when the filter was not given at all.
-    /// </summary>
-    private async Task<(bool Found, Guid? Id)?> FindUserIdAsync(string? username, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(username))
-        {
-            return null;
-        }
+    private async Task<ErrorOr<Guid>> FindUserIdAsync(string username, CancellationToken cancellationToken) =>
+        await profileReader.FindUserIdAsync(username, cancellationToken) is { } userId
+            ? userId
+            : Error.NotFound("User.NotFound", $"No user is named '{username}'.");
 
-        var userId = await profileReader.FindUserIdAsync(username, cancellationToken);
-
-        return (userId is not null, userId);
-    }
+    private static ErrorOr<ArticleListReadModel> EmptyWhenNotFound(List<Error> errors) =>
+        errors is [{ Type: ErrorType.NotFound }] ? Empty : errors;
 }

@@ -34,4 +34,16 @@ public interface IProfileQueryService
     );
 }
 
-public sealed record ProfileDto(string Username, string? Bio, string? Image, bool Following);
+public sealed record ProfileDto(string Username, string? Bio, string? Image, bool Following)
+{
+    /// <summary>
+    /// The username to show for a user id that has no account. No account can ever hold it: a
+    /// username may not contain <c>~</c>. It is URL-safe, so a profile link built from it stays intact.
+    /// </summary>
+    public const string UnknownUsername = "~unknown";
+
+    /// <summary>
+    /// Stands in for the profile of a user id that has no account.
+    /// </summary>
+    public static ProfileDto Unknown { get; } = new(UnknownUsername, null, null, false);
+}

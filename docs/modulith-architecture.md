@@ -418,9 +418,9 @@ articles.
   username: Articles translates the `?author=` and `?favorited=` filters with
   `IProfileQueryService.FindUserIdAsync`. The JWT carries the user id as `sub`.
 - An author id without an account - which should not happen, since accounts
-  are never deleted - is shown under the placeholder username `???` so the
-  content stays readable; the adapter logs a warning. `???` cannot clash with a
-  real username, which may not contain `?`.
+  are never deleted - is shown as `ProfileDto.Unknown` (username `~unknown`)
+  so the content stays readable; the adapter logs it at Debug level. Identity
+  owns the placeholder and a test guarantees no account can take its username.
 - **Comments** and **Favorites** reference `Article` directly in-process — no
   cross-module contract is needed, since they share the `Articles` module
   boundary. They still depend on the read-only **Identity** contract for

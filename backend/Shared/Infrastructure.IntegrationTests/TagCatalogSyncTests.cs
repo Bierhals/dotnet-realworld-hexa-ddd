@@ -192,7 +192,7 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
     }
 
     private static ArticleSnapshot Snapshot(int revision, params string[] tagNames) =>
-        new(Guid.NewGuid(), revision, "a-slug", "A title", "A description", tagNames, DateTime.UtcNow, DateTime.UtcNow);
+        new(Guid.NewGuid(), revision, "a-slug", "A title", "A description", Guid.NewGuid(), tagNames, DateTime.UtcNow, DateTime.UtcNow);
 
     private async Task SendAsync(object message) =>
         await _host.TrackActivity().Timeout(TimeSpan.FromSeconds(30)).SendMessageAndWaitAsync(message);
