@@ -9,6 +9,7 @@ using Conduit.Articles.Domain.Events;
 using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Articles.Infrastructure;
 using Conduit.Articles.Infrastructure.Persistence;
+using Conduit.Shared.Infrastructure.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -26,7 +27,7 @@ namespace Conduit.Shared.Infrastructure.IntegrationTests;
 
 /// <summary>
 /// Covers the whole path: an article is deleted, its domain event goes through the outbox to a local
-/// queue, and the module's reactions remove its comments and favorites.
+/// queue, and the module's domain event handlers remove its comments and favorites.
 /// </summary>
 [Collection(WolverineHostCollection.Name)]
 public sealed class ArticleDeletionCleanupTests : IAsyncLifetime
@@ -62,6 +63,7 @@ public sealed class ArticleDeletionCleanupTests : IAsyncLifetime
             options.OnAnyException()
                 .RetryWithCooldown(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero);
 
+            options.AddDomainEventMessaging();
             options.AddArticlesMessaging(useRabbitMq: false);
         });
 

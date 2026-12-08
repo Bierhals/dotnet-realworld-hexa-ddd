@@ -1,10 +1,11 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Conduit.Shared.Application.DomainEvents;
 using Conduit.Shared.Domain;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Conduit.Shared.Application.DomainEvents;
+namespace Conduit.Shared.Infrastructure.Messaging;
 
 /// <summary>
 /// Calls every <see cref="IDomainEventHandler{TEvent}"/> registered for a domain event, one after

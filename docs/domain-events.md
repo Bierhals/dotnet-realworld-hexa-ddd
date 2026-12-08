@@ -9,7 +9,7 @@ How a fact raised inside an aggregate reaches the code that reacts to it.
 | Purpose | records a fact inside one aggregate | tells other modules about a fact |
 | Lives in | `{Module}.Domain.Events` | `{Module}.Contracts.Events`, implements `IIntegrationEvent` |
 | Naming | `ArticlePublishedDomainEvent` | `ArticlePublished` |
-| Lifetime | in memory; in the outbox only if the module reacts to it ([§3](#3-reacting-within-the-module)) | persisted in Wolverine's outbox, delivered at least once |
+| Lifetime | in memory; in the outbox only if it has a handler ([§3](#3-reacting-within-the-module)) | persisted in Wolverine's outbox, delivered at least once |
 | Shape | free to change with the domain model | a stable format other modules depend on |
 | Reaches | its own module only | other modules |
 
@@ -18,7 +18,7 @@ How a fact raised inside an aggregate reaches the code that reacts to it.
 ```text
 Aggregate              Unit of work (SaveChangesAsync)               Reacting code
 AddDomainEvent(e) ──▶  integration events → outbox             ──▶   other module
-                       domain event with reaction → outbox     ──▶   same module, local queue
+                       domain event with handler → outbox      ──▶   same module, local queue
                        save change + outbox in one transaction
 ```
 
@@ -27,16 +27,17 @@ AddDomainEvent(e) ──▶  integration events → outbox             ──▶
 - **Unit of work** of every module calls `SaveChangesAndPublishEventsAsync`
   (`Shared/Infrastructure/Messaging`). The Application layer only calls
   `IUnitOfWork.SaveChangesAsync`.
-- **Translator**: each module has a `{Module}EventTranslator`. It decides
+- **Translator**: each module has a `{Module}IntegrationEventTranslator`. It decides
   which domain events other modules hear about and builds the integration
   event, which may carry more than the domain event (Articles
   sends a full `ArticleSnapshot`). A domain event without a case stays inside
   the module. Identity and Tags publish nothing yet; their translators return
   no events.
-- **Consumer**: a handler in the consuming module's `Infrastructure` calls a
-  command of its own Application layer, e.g. Tags' `ArticleEventsHandler`.
-- **Reaction**: code in the same module that reacts to a domain event, see
-  [§3](#3-reacting-within-the-module).
+- **Consumer**: a Wolverine handler in the consuming module's
+  `Infrastructure` calls a command of its own Application layer, e.g. Tags'
+  `ArticleEventsConsumer`.
+- **Domain event handler**: code in the same module that reacts to a domain
+  event, see [§3](#3-reacting-within-the-module).
 
 Everything a module does with messages lives in `Infrastructure/Messaging/`:
 the translator (outgoing) and the Wolverine handlers (incoming). The
@@ -76,46 +77,52 @@ it is only logged at `Debug`, for diagnosis.
 
 Some follow-up steps stay in the module but need not share the transaction.
 Example: when an article is deleted, its comments and favorites are removed
-afterwards. Such a step reacts to the domain event itself; no extra event type
-is needed.
+afterwards. They are aggregates of their own without a foreign key to the
+article, so the database does not cascade. Such a step handles the domain event
+itself; no extra event type is needed.
 
 ```text
 Article.Delete()       unit of work                  local queue
-ArticleDeleted-   ──▶  reaction registered?    ──▶   ArticleDomainEventsHandler
-DomainEvent            yes: event into outbox        → RemoveCommentsOnArticleDeleted
-                                                     → RemoveFavoritesOnArticleDeleted
+ArticleDeleted-   ──▶  handler registered?     ──▶   ArticleDomainEventsConsumer
+DomainEvent            yes: event into outbox        → RemoveCommentsWhenArticleDeleted
+                                                     → RemoveFavoritesWhenArticleDeleted
 ```
 
-- **Reaction** in `Application/DomainEventHandlers/{Event}/`. It implements
-  `IDomainEventHandler<TEvent>` and is named `{Action}On{Event}`. It saves
-  through `IUnitOfWork` and throws on failure.
-- **Registration** with `AddDomainEventHandler<TEvent, THandler>()` in
-  `Add{Module}Application()`. Only events with a registered reaction go into
-  the outbox.
-- **Adapter** `Infrastructure/Messaging/{Module}DomainEventsHandler`: a
-  Wolverine handler with one method per event type. It passes the event to
-  `DomainEventDispatcher`, which calls the reactions. This keeps Wolverine out
-  of the Application layer.
-- **Routing**: none to configure. Wolverine sends a message it handles itself
-  to a durable local queue. Never route a domain event to RabbitMQ.
+| Role | Type | Lives in |
+|---|---|---|
+| Domain event handler | implements `IDomainEventHandler<TEvent>`, named `{Action}When{Event}` | `{Module}.Application.DomainEventHandlers.{Event}` |
+| Registration | `AddDomainEventHandler<TEvent, THandler>()` in `Add{Module}Application()` | `Shared.Application.DomainEvents` |
+| Registry | `DomainEventHandlerRegistry`: event types with a handler, one for the whole host | `Shared.Application.DomainEvents` |
+| Consumer | Wolverine handler with one method per event type, `{Module}DomainEventsConsumer` | `{Module}.Infrastructure.Messaging` |
+| Dispatcher | `DomainEventDispatcher`: calls the handlers of one event | `Shared.Infrastructure.Messaging` |
+
+- A domain event handler saves through `IUnitOfWork` and throws on failure.
+- The unit of work puts an event into the outbox only if the registry has a
+  handler for its type.
+- The consumer is `[NonTransactional]` and keeps Wolverine out of the
+  Application layer.
+- The host calls `AddDomainEventMessaging()` once in its Wolverine setup. It
+  registers the registry and the dispatcher.
+- Routing: none to configure. Wolverine sends a message it handles itself to a
+  durable local queue. Never route a domain event to RabbitMQ.
 
 ### Guarantees and rules
 
 - The change and the domain event commit together.
-- Delivery is at least once, so a reaction must be idempotent.
-- The reactions to one event run in one message. If one fails, all run again.
+- Delivery is at least once, so a handler must be idempotent.
+- The handlers of one event run in one message. If one fails, all run again.
 - While in the outbox, the event is stored as JSON. Deploy an incompatible
   change to its shape only when the local queue is empty.
 - `MessagingArchitectureTests` checks that
-  - every registered reaction has an adapter method, and vice versa,
+  - every registered handler has a consumer method, and vice versa,
   - a domain event is only handled by its own module,
   - a domain event only goes to local queues.
 
-### Adding a reaction
+### Adding a domain event handler
 
 1. Write the `IDomainEventHandler<TEvent>` and its unit tests.
 2. Register it with `AddDomainEventHandler<TEvent, THandler>()`.
-3. Add an adapter method for the event type, unless one exists.
+3. Add a consumer method for the event type, unless one exists.
 
 ## 4. Possible extension
 

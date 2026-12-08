@@ -44,7 +44,7 @@ public static class EventOutboxExtensions
     /// The module's translator: turns one domain event into the integration events other modules may
     /// react to, or none for a domain event that is of no interest outside the module.
     /// </param>
-    /// <param name="subscriptions">
+    /// <param name="handlerRegistry">
     /// The domain event types with a registered <see cref="IDomainEventHandler{TEvent}"/>. These go
     /// into the outbox unchanged.
     /// </param>
@@ -61,7 +61,7 @@ public static class EventOutboxExtensions
         this IDbContextOutbox<TDbContext> outbox,
         TDbContext context,
         Func<IDomainEvent, IEnumerable<IIntegrationEvent>> translate,
-        DomainEventSubscriptions subscriptions,
+        DomainEventHandlerRegistry handlerRegistry,
         ILogger logger,
         CancellationToken cancellationToken)
         where TDbContext : DbContext
@@ -80,7 +80,7 @@ public static class EventOutboxExtensions
                 LogDomainEvent(logger, eventType, domainEvent.Id, domainEvent.OccurredOnUtc, null);
                 LogDomainEventPayload(logger, eventType, domainEvent.Id, domainEvent, null);
 
-                if (subscriptions.HasHandler(domainEvent))
+                if (handlerRegistry.HasHandler(domainEvent))
                 {
                     await outbox.PublishAsync(domainEvent);
                 }

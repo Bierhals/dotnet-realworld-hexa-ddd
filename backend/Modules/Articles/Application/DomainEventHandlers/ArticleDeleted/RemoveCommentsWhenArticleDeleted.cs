@@ -7,10 +7,9 @@ using Conduit.Shared.Application.DomainEvents;
 namespace Conduit.Articles.Application.DomainEventHandlers.ArticleDeleted;
 
 /// <summary>
-/// Removes the comments of a deleted article. They are aggregates of their own without a foreign key
-/// to the article, so the database does not cascade. A second run finds nothing to remove.
+/// Removes the comments of a deleted article. Idempotent: a second run finds nothing to remove.
 /// </summary>
-public sealed class RemoveCommentsOnArticleDeleted(
+public sealed class RemoveCommentsWhenArticleDeleted(
     ICommentsRepository commentsRepository,
     IUnitOfWork unitOfWork) : IDomainEventHandler<ArticleDeletedDomainEvent>
 {

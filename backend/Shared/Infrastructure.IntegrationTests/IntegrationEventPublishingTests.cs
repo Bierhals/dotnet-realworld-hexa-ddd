@@ -27,7 +27,7 @@ namespace Conduit.Shared.Infrastructure.IntegrationTests;
 /// <summary>
 /// Covers the path every module takes when it saves an aggregate: the domain events it raised are
 /// translated into integration events, which are committed together with the change and then
-/// delivered to their handlers out of band. A domain event without a reaction stays in memory.
+/// delivered to their handlers out of band. A domain event without a handler stays in memory.
 /// </summary>
 [Collection(WolverineHostCollection.Name)]
 public sealed class IntegrationEventPublishingTests : IAsyncLifetime
@@ -229,7 +229,7 @@ public sealed class IntegrationEventPublishingTests : IAsyncLifetime
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<IntegrationEventPublishingTests>>();
 
         return outbox.SaveChangesAndPublishEventsAsync(
-            context, ArticlesEventTranslator.Translate, new DomainEventSubscriptions([]), logger, TestContext.Current.CancellationToken);
+            context, ArticlesIntegrationEventTranslator.Translate, new DomainEventHandlerRegistry([]), logger, TestContext.Current.CancellationToken);
     }
 }
 

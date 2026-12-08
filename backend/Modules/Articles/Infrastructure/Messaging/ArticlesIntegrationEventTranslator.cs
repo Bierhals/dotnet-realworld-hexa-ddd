@@ -12,7 +12,7 @@ namespace Conduit.Articles.Infrastructure.Messaging;
 /// saves: the integration events go into the outbox in the same transaction as the change. Domain
 /// events the module reacts to itself do not pass through here - see docs/domain-events.md.
 /// </summary>
-public static class ArticlesEventTranslator
+public static class ArticlesIntegrationEventTranslator
 {
     public static IEnumerable<IIntegrationEvent> Translate(IDomainEvent domainEvent) =>
         domainEvent switch

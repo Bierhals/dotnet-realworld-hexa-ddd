@@ -9,6 +9,7 @@ using Conduit.Identity.Infrastructure;
 using Conduit.Shared.Application.DomainEvents;
 using Conduit.Shared.Contracts;
 using Conduit.Shared.Domain;
+using Conduit.Shared.Infrastructure.Messaging;
 using Conduit.Tags.Core.Application;
 using Conduit.Tags.Core.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +42,7 @@ public sealed class MessagingArchitectureTests : IAsyncLifetime
             .AddArticlesApplication();
         builder.UseWolverine(options =>
         {
+            options.AddDomainEventMessaging();
             options.AddIdentityMessaging(useRabbitMq: false)
                 .AddTagsMessaging(useRabbitMq: false)
                 .AddArticlesMessaging(useRabbitMq: false);
@@ -82,13 +84,17 @@ public sealed class MessagingArchitectureTests : IAsyncLifetime
         handlers.ShouldAllBe(pair => ModuleOf(pair.MessageType) == ModuleOf(pair.HandlerType));
     }
 
+    /// <remarks>
+    /// The host runs without RabbitMQ here. A routing rule to RabbitMQ that only applies when it is
+    /// configured would therefore not make this test fail.
+    /// </remarks>
     [Fact]
     public void A_domain_event_is_only_ever_delivered_to_a_local_queue()
     {
         // Arrange
         var bus = _host.Services.GetRequiredService<IMessageBus>();
 
-        // Act
+        // Act - routing only looks at the message type, so an empty instance is enough
         var destinations = ModuleChains()
             .Where(chain => typeof(IDomainEvent).IsAssignableFrom(chain.MessageType))
             .SelectMany(chain => bus.PreviewSubscriptions(RuntimeHelpers.GetUninitializedObject(chain.MessageType)))
@@ -101,34 +107,35 @@ public sealed class MessagingArchitectureTests : IAsyncLifetime
     }
 
     [Fact]
-    public void Every_domain_event_with_a_registered_reaction_has_a_messaging_handler()
+    public void Every_domain_event_with_a_registered_handler_has_a_consumer()
     {
         // Arrange
-        var subscribed = _host.Services.GetRequiredService<DomainEventSubscriptions>().EventTypes;
+        var registered = _host.Services.GetRequiredService<DomainEventHandlerRegistry>().EventTypes;
 
         // Act
-        var handled = ModuleChains().Select(chain => chain.MessageType).ToHashSet();
+        var consumed = ModuleChains().Select(chain => chain.MessageType);
 
         // Assert - without one, the unit of work would put the event into the outbox and Wolverine
         // would drop it for lack of a route.
-        subscribed.ShouldNotBeEmpty();
-        subscribed.ShouldAllBe(type => handled.Contains(type));
+        registered.ShouldNotBeEmpty();
+        registered.Except(consumed).ShouldBeEmpty();
     }
 
     [Fact]
-    public void Every_domain_event_a_module_handles_has_a_registered_reaction()
+    public void Every_consumed_domain_event_has_a_registered_handler()
     {
         // Arrange
-        var subscribed = _host.Services.GetRequiredService<DomainEventSubscriptions>().EventTypes;
+        var registered = _host.Services.GetRequiredService<DomainEventHandlerRegistry>().EventTypes;
 
         // Act
-        var handledDomainEvents = ModuleChains()
+        var consumed = ModuleChains()
             .Select(chain => chain.MessageType)
             .Where(type => typeof(IDomainEvent).IsAssignableFrom(type))
             .ToArray();
 
         // Assert - without one, the unit of work would never put the event into the outbox.
-        handledDomainEvents.ShouldAllBe(type => subscribed.Contains(type));
+        consumed.ShouldNotBeEmpty();
+        consumed.Except(registered).ShouldBeEmpty();
     }
 
     // Wolverine handles messages of its own (agent commands and the like), which are not ours to check.
@@ -136,6 +143,6 @@ public sealed class MessagingArchitectureTests : IAsyncLifetime
         [.. _host.Services.GetRequiredService<HandlerGraph>().Chains
             .Where(chain => chain.MessageType.Namespace?.StartsWith("Conduit.", StringComparison.Ordinal) == true)];
 
-    // Conduit.{Module}.…
+    // By the namespace convention Conduit.{Module}.…; for Conduit.Shared.… this returns "Shared".
     private static string ModuleOf(Type type) => type.Namespace!.Split('.')[1];
 }

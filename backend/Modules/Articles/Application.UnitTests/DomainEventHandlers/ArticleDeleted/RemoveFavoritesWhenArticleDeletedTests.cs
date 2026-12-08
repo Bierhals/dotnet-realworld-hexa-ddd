@@ -8,13 +8,13 @@ using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.DomainEventHandlers.ArticleDeleted;
 
-public class RemoveFavoritesOnArticleDeletedTests
+public class RemoveFavoritesWhenArticleDeletedTests
 {
     private readonly FakeArticleFavoritesRepository _favorites = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
 
     private Task Handle(ArticleId articleId) =>
-        new RemoveFavoritesOnArticleDeleted(_favorites, _unitOfWork)
+        new RemoveFavoritesWhenArticleDeleted(_favorites, _unitOfWork)
             .Handle(new ArticleDeletedDomainEvent(articleId.Value, Revision: 2), CancellationToken.None);
 
     [Fact]

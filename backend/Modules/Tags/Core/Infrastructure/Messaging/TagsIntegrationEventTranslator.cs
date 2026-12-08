@@ -9,7 +9,7 @@ namespace Conduit.Tags.Core.Infrastructure.Messaging;
 /// integration events yet, so all of them stay inside the module. The first integration event only
 /// takes a case here - see docs/domain-events.md.
 /// </summary>
-public static class TagsEventTranslator
+public static class TagsIntegrationEventTranslator
 {
     public static IEnumerable<IIntegrationEvent> Translate(IDomainEvent domainEvent) => [];
 }

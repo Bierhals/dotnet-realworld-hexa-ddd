@@ -7,10 +7,9 @@ using Conduit.Shared.Application.DomainEvents;
 namespace Conduit.Articles.Application.DomainEventHandlers.ArticleDeleted;
 
 /// <summary>
-/// Removes the favorites of a deleted article. They are aggregates of their own without a foreign key
-/// to the article, so the database does not cascade. A second run finds nothing to remove.
+/// Removes the favorites of a deleted article. Idempotent: a second run finds nothing to remove.
 /// </summary>
-public sealed class RemoveFavoritesOnArticleDeleted(
+public sealed class RemoveFavoritesWhenArticleDeleted(
     IArticleFavoritesRepository favoritesRepository,
     IUnitOfWork unitOfWork) : IDomainEventHandler<ArticleDeletedDomainEvent>
 {

@@ -37,8 +37,8 @@ public static class ArticlesApplicationServiceCollectionExtensions
         services.AddScoped<IQueryHandler<ArticleFeedQuery, ArticleListReadModel>, ArticleFeedHandler>();
         services.AddScoped<IQueryHandler<CommentListQuery, IReadOnlyCollection<CommentReadModel>>, CommentListHandler>();
 
-        services.AddDomainEventHandler<ArticleDeletedDomainEvent, RemoveCommentsOnArticleDeleted>();
-        services.AddDomainEventHandler<ArticleDeletedDomainEvent, RemoveFavoritesOnArticleDeleted>();
+        services.AddDomainEventHandler<ArticleDeletedDomainEvent, RemoveCommentsWhenArticleDeleted>();
+        services.AddDomainEventHandler<ArticleDeletedDomainEvent, RemoveFavoritesWhenArticleDeleted>();
 
         return services;
     }

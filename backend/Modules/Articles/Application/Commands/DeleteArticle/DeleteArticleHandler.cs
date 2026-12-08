@@ -25,7 +25,7 @@ public sealed class DeleteArticleHandler(
                     .Then(a => a.Delete(requester).Then(_ => a))
                     .ThenDoAsync(async a =>
                     {
-                        // The article's comments and favorites are removed in reaction to its
+                        // The article's comments and favorites are removed by the handlers of its
                         // ArticleDeletedDomainEvent - see DomainEventHandlers/ArticleDeleted.
                         articlesRepository.Remove(a);
                         await unitOfWork.SaveChangesAsync(cancellationToken);

@@ -17,10 +17,10 @@ namespace Conduit.Tags.Core.Infrastructure.Persistence;
 public sealed class TagsUnitOfWork(
     TagsDbContext context,
     IDbContextOutbox<TagsDbContext> outbox,
-    DomainEventSubscriptions subscriptions,
+    DomainEventHandlerRegistry handlerRegistry,
     ILogger<TagsUnitOfWork> logger) : IUnitOfWork
 {
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
         outbox.SaveChangesAndPublishEventsAsync(
-            context, TagsEventTranslator.Translate, subscriptions, logger, cancellationToken);
+            context, TagsIntegrationEventTranslator.Translate, handlerRegistry, logger, cancellationToken);
 }

@@ -17,10 +17,10 @@ namespace Conduit.Articles.Infrastructure.Persistence;
 internal sealed class ArticlesUnitOfWork(
     ArticlesDbContext context,
     IDbContextOutbox<ArticlesDbContext> outbox,
-    DomainEventSubscriptions subscriptions,
+    DomainEventHandlerRegistry handlerRegistry,
     ILogger<ArticlesUnitOfWork> logger) : IUnitOfWork
 {
     public Task SaveChangesAsync(CancellationToken cancellationToken) =>
         outbox.SaveChangesAndPublishEventsAsync(
-            context, ArticlesEventTranslator.Translate, subscriptions, logger, cancellationToken);
+            context, ArticlesIntegrationEventTranslator.Translate, handlerRegistry, logger, cancellationToken);
 }

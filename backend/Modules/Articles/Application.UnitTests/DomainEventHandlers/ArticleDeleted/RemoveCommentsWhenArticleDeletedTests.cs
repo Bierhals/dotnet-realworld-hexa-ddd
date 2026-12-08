@@ -10,7 +10,7 @@ using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.DomainEventHandlers.ArticleDeleted;
 
-public class RemoveCommentsOnArticleDeletedTests
+public class RemoveCommentsWhenArticleDeletedTests
 {
     private static readonly DateTime CommentedAt = new(2026, 1, 2, 12, 0, 0, DateTimeKind.Utc);
 
@@ -18,7 +18,7 @@ public class RemoveCommentsOnArticleDeletedTests
     private readonly FakeUnitOfWork _unitOfWork = new();
 
     private Task Handle(ArticleId articleId) =>
-        new RemoveCommentsOnArticleDeleted(_comments, _unitOfWork)
+        new RemoveCommentsWhenArticleDeleted(_comments, _unitOfWork)
             .Handle(new ArticleDeletedDomainEvent(articleId.Value, Revision: 2), CancellationToken.None);
 
     private void SeedComment(int number, ArticleId articleId) =>
