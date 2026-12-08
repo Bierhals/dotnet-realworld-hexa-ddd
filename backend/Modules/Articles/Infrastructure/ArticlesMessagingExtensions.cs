@@ -1,3 +1,4 @@
+using Conduit.Shared.Application.DomainEvents;
 using Wolverine;
 using Wolverine.RabbitMQ;
 
@@ -20,6 +21,10 @@ public static class ArticlesMessagingExtensions
     public static WolverineOptions AddArticlesMessaging(this WolverineOptions options, bool useRabbitMq)
     {
         options.Discovery.IncludeAssembly(typeof(ArticlesMessagingExtensions).Assembly);
+
+        // The dispatcher finds the reactions to a domain event in the container at run time, so
+        // Wolverine cannot inline it into the generated handler code. Allowed for this one type only.
+        options.CodeGeneration.AlwaysUseServiceLocationFor<DomainEventDispatcher>();
 
         if (useRabbitMq)
         {

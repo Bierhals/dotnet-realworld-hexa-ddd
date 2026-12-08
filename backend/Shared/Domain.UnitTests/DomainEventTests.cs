@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json;
 using Shouldly;
 
 namespace Conduit.Shared.Domain.UnitTests;
@@ -41,5 +42,19 @@ public class DomainEventTests
         isEqual.ShouldBeFalse();
     }
 
-    private record TestDomainEvent : DomainEvent { }
+    [Fact]
+    public void A_domain_event_read_back_from_JSON_keeps_its_identity_and_time()
+    {
+        // A domain event handled asynchronously within its module is stored in the outbox as JSON.
+        var original = new TestDomainEvent { Value = 42 };
+
+        var readBack = JsonSerializer.Deserialize<TestDomainEvent>(JsonSerializer.Serialize(original))!;
+
+        readBack.ShouldBe(original);
+    }
+
+    private record TestDomainEvent : DomainEvent
+    {
+        public int Value { get; init; }
+    }
 }

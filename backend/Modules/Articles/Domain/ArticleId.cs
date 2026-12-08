@@ -11,4 +11,6 @@ public readonly record struct ArticleId
     public static ArticleId New() => new(Guid.CreateVersion7());
 
     public static ArticleId Rehydrate(string value) => new(Guid.Parse(value));
+
+    public static ArticleId From(Guid value) => new(value);
 }

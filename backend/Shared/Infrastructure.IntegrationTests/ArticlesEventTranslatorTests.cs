@@ -11,7 +11,7 @@ namespace Conduit.Shared.Infrastructure.IntegrationTests;
 /// A plain unit test without a host. It lives in this project because Articles has no test project
 /// for its Infrastructure layer, and this one already covers the module's messaging end to end.
 /// </summary>
-public sealed class ArticlesIntegrationEventTranslatorTests
+public sealed class ArticlesEventTranslatorTests
 {
     private static readonly ArticleState State = new(
         Guid.NewGuid(),
@@ -38,7 +38,7 @@ public sealed class ArticlesIntegrationEventTranslatorTests
     [Fact]
     public void A_published_article_is_announced_with_its_snapshot()
     {
-        var translated = ArticlesIntegrationEventTranslator.Translate(new ArticlePublishedDomainEvent(State));
+        var translated = ArticlesEventTranslator.Translate(new ArticlePublishedDomainEvent(State));
 
         translated.ShouldHaveSingleItem().ShouldBe(new ArticlePublished(Snapshot));
     }
@@ -46,7 +46,7 @@ public sealed class ArticlesIntegrationEventTranslatorTests
     [Fact]
     public void An_edited_article_is_announced_with_its_snapshot()
     {
-        var translated = ArticlesIntegrationEventTranslator.Translate(new ArticleEditedDomainEvent(State));
+        var translated = ArticlesEventTranslator.Translate(new ArticleEditedDomainEvent(State));
 
         translated.ShouldHaveSingleItem().ShouldBe(new ArticleEdited(Snapshot));
     }
@@ -56,7 +56,7 @@ public sealed class ArticlesIntegrationEventTranslatorTests
     {
         var articleId = Guid.NewGuid();
 
-        var translated = ArticlesIntegrationEventTranslator.Translate(new ArticleDeletedDomainEvent(articleId, 4));
+        var translated = ArticlesEventTranslator.Translate(new ArticleDeletedDomainEvent(articleId, 4));
 
         translated.ShouldHaveSingleItem().ShouldBe(new ArticleDeleted(articleId, 4));
     }
@@ -64,7 +64,7 @@ public sealed class ArticlesIntegrationEventTranslatorTests
     [Fact]
     public void Any_other_domain_event_stays_inside_the_module()
     {
-        var translated = ArticlesIntegrationEventTranslator.Translate(new SomethingInternalHappened());
+        var translated = ArticlesEventTranslator.Translate(new SomethingInternalHappened());
 
         translated.ShouldBeEmpty();
     }

@@ -9,6 +9,7 @@ using Conduit.Articles.Domain;
 using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Articles.Infrastructure.Messaging;
 using Conduit.Articles.Infrastructure.Persistence;
+using Conduit.Shared.Application.DomainEvents;
 using Conduit.Shared.Infrastructure.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,7 +27,8 @@ namespace Conduit.Shared.Infrastructure.IntegrationTests;
 /// <summary>
 /// Covers the path every module takes when it saves an aggregate: the domain events it raised are
 /// translated into integration events, which are committed together with the change and then
-/// delivered to their handlers out of band. The domain events themselves never leave memory.
+/// delivered to their handlers out of band. A domain event without a registered reaction never leaves
+/// memory.
 /// </summary>
 [Collection(WolverineHostCollection.Name)]
 public sealed class IntegrationEventPublishingTests : IAsyncLifetime
@@ -227,8 +229,8 @@ public sealed class IntegrationEventPublishingTests : IAsyncLifetime
         var outbox = scope.ServiceProvider.GetRequiredService<IDbContextOutbox<ArticlesDbContext>>();
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<IntegrationEventPublishingTests>>();
 
-        return outbox.SaveChangesAndPublishIntegrationEventsAsync(
-            context, ArticlesIntegrationEventTranslator.Translate, logger, TestContext.Current.CancellationToken);
+        return outbox.SaveChangesAndPublishEventsAsync(
+            context, ArticlesEventTranslator.Translate, new DomainEventSubscriptions([]), logger, TestContext.Current.CancellationToken);
     }
 }
 

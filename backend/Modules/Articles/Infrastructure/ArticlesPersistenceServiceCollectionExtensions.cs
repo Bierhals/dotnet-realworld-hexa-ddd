@@ -3,6 +3,7 @@ using Conduit.Articles.Application;
 using Conduit.Articles.Domain;
 using Conduit.Articles.Infrastructure.Persistence;
 using Conduit.Articles.Infrastructure.Persistence.CommentNumbers;
+using Conduit.Shared.Application.DomainEvents;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Wolverine.EntityFrameworkCore;
@@ -23,6 +24,7 @@ public static class ArticlesPersistenceServiceCollectionExtensions
         services.AddScoped<ICommentsRepository, CommentsRepository>();
         services.AddScoped<IArticleFavoritesRepository, ArticleFavoritesRepository>();
         services.AddScoped<IArticlesReadRepository, ArticlesReadRepository>();
+        services.AddDomainEventSubscriptions();
         services.AddScoped<IUnitOfWork, ArticlesUnitOfWork>();
 
         // Which generator fits depends on whether the configured provider has sequences, which is

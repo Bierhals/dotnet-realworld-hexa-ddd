@@ -1,4 +1,5 @@
 using System;
+using Conduit.Shared.Application.DomainEvents;
 using Conduit.Tags.Core.Application;
 using Conduit.Tags.Core.Domain;
 using Conduit.Tags.Core.Infrastructure.Persistence;
@@ -21,6 +22,7 @@ public static class TagsPersistenceServiceCollectionExtensions
         services.AddScoped<ITagsRepository, TagsRepository>();
         services.AddScoped<IArticleTagUsageRepository, ArticleTagUsageRepository>();
         services.AddScoped<ITagsReadRepository, TagsReadRepository>();
+        services.AddDomainEventSubscriptions();
         services.AddScoped<IUnitOfWork, TagsUnitOfWork>();
 
         return services;

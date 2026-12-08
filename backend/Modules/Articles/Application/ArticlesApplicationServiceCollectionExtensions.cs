@@ -6,11 +6,14 @@ using Conduit.Articles.Application.Commands.DeleteComment;
 using Conduit.Articles.Application.Commands.EditArticle;
 using Conduit.Articles.Application.Commands.FavoriteArticle;
 using Conduit.Articles.Application.Commands.UnfavoriteArticle;
+using Conduit.Articles.Application.DomainEventHandlers.ArticleDeleted;
 using Conduit.Articles.Application.Queries.ArticleDetails;
 using Conduit.Articles.Application.Queries.ArticleFeed;
 using Conduit.Articles.Application.Queries.ArticleList;
 using Conduit.Articles.Application.Queries.CommentList;
+using Conduit.Articles.Domain.Events;
 using Conduit.Shared.Application.Cqrs;
+using Conduit.Shared.Application.DomainEvents;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Conduit.Articles.Application;
@@ -33,6 +36,9 @@ public static class ArticlesApplicationServiceCollectionExtensions
         services.AddScoped<IQueryHandler<ArticleListQuery, ArticleListReadModel>, ArticleListHandler>();
         services.AddScoped<IQueryHandler<ArticleFeedQuery, ArticleListReadModel>, ArticleFeedHandler>();
         services.AddScoped<IQueryHandler<CommentListQuery, IReadOnlyCollection<CommentReadModel>>, CommentListHandler>();
+
+        services.AddDomainEventHandler<ArticleDeletedDomainEvent, RemoveCommentsOnArticleDeleted>();
+        services.AddDomainEventHandler<ArticleDeletedDomainEvent, RemoveFavoritesOnArticleDeleted>();
 
         return services;
     }

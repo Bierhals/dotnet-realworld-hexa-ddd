@@ -10,8 +10,6 @@ namespace Conduit.Articles.Application.Commands.DeleteArticle;
 
 public sealed class DeleteArticleHandler(
     IArticlesRepository articlesRepository,
-    ICommentsRepository commentsRepository,
-    IArticleFavoritesRepository favoritesRepository,
     IUnitOfWork unitOfWork,
     ICurrentUserAccessor currentUserAccessor) : ICommandHandler<DeleteArticleCommand>
 {
@@ -27,12 +25,9 @@ public sealed class DeleteArticleHandler(
                     .Then(a => a.Delete(requester).Then(_ => a))
                     .ThenDoAsync(async a =>
                     {
-                        // Comments and favorites are their own aggregates and are deliberately independent of the
-                        // article in the database as well, so nothing cascades on its own. This use case is the
-                        // one place that knows neither of them can outlive the article they belong to.
+                        // The article's comments and favorites are removed in reaction to its
+                        // ArticleDeletedDomainEvent - see DomainEventHandlers/ArticleDeleted.
                         articlesRepository.Remove(a);
-                        await commentsRepository.RemoveAllForArticleAsync(a.Id, cancellationToken);
-                        await favoritesRepository.RemoveAllForArticleAsync(a.Id, cancellationToken);
                         await unitOfWork.SaveChangesAsync(cancellationToken);
                     })
                     .Then(_ => Result.Success);
