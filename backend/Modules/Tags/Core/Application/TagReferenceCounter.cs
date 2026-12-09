@@ -41,7 +41,7 @@ public sealed class TagReferenceCounter(ITagsRepository tagsRepository)
                 continue;
             }
 
-            if (tag.Release() is Error error)
+            if (tag.Release() is Failure<Success>(var error))
             {
                 return error;
             }
@@ -66,9 +66,9 @@ public sealed class TagReferenceCounter(ITagsRepository tagsRepository)
         {
             switch (TagName.Create(tagName))
             {
-                case Error error:
+                case Failure<TagName>(var error):
                     return error;
-                case TagName name:
+                case Ok<TagName>(var name):
                     names.Add(name);
                     break;
             }

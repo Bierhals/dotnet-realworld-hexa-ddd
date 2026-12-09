@@ -7,5 +7,5 @@ public sealed class TagMustBeReferenced(int referenceCount)
     public Result<Success> Check() =>
         referenceCount > 0
             ? new Success()
-            : Error.Validation("Tag.NotReferenced", "A tag that is not referenced by anything cannot be released.");
+            : new ValidationError("Tag.NotReferenced", "A tag that is not referenced by anything cannot be released.");
 }

@@ -13,7 +13,7 @@ public sealed record TagName
     {
         var sanitizedValue = value?.Trim() ?? string.Empty;
 
-        if (new TagNameLengthIsInRange(sanitizedValue).Check() is Error error)
+        if (new TagNameLengthIsInRange(sanitizedValue).Check() is Failure<Success>(var error))
         {
             return error;
         }

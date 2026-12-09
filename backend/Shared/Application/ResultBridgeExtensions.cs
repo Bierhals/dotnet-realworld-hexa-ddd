@@ -1,43 +1,39 @@
-using System;
+using Conduit.Shared.Domain.Results;
 using ErrorOr;
-using UnionError = Conduit.Shared.Domain.Results.Error;
-using UnionErrorType = Conduit.Shared.Domain.Results.ErrorType;
-using UnionSuccess = Conduit.Shared.Domain.Results.Success;
+using Error = ErrorOr.Error;
+using ResultError = Conduit.Shared.Domain.Results.Error;
+using Success = ErrorOr.Success;
 
 namespace Conduit.Shared.Application;
 
 /// <summary>
-/// Spike: converts the union based <see cref="Domain.Results.Result{T}"/> into <see cref="ErrorOr{TValue}"/>
-/// where it meets code that has not been migrated yet, such as the CQRS handler interfaces.
+/// Spike: converts the closed <see cref="Result{T}"/> into <see cref="ErrorOr{TValue}"/> where it
+/// meets code that has not been migrated yet, such as the CQRS handler interfaces.
 /// </summary>
 public static class ResultBridgeExtensions
 {
-    public static ErrorOr<T> ToErrorOr<T>(this Domain.Results.Result<T> result) =>
+    public static ErrorOr<T> ToErrorOr<T>(this Result<T> result) =>
         result switch
         {
-            T value => value,
-            UnionError error => ToErrorOrError(error),
-            // default(Result<T>) holds neither case; the compiler does not warn about it.
-            _ => throw new InvalidOperationException("The result holds no value."),
+            Ok<T>(var value) => value,
+            Failure<T>(var error) => ToErrorOrError(error),
         };
 
-    public static ErrorOr<Success> ToErrorOr(this Domain.Results.Result<UnionSuccess> result) =>
+    public static ErrorOr<Success> ToErrorOr(this Result<Domain.Results.Success> result) =>
         result switch
         {
-            UnionSuccess => Result.Success,
-            UnionError error => ToErrorOrError(error),
-            _ => throw new InvalidOperationException("The result holds no value."),
+            Ok<Domain.Results.Success> => Result.Success,
+            Failure<Domain.Results.Success>(var error) => ToErrorOrError(error),
         };
 
-    private static Error ToErrorOrError(UnionError error) =>
-        error.Type switch
+    // No discard arm: the compiler knows every kind of error.
+    private static Error ToErrorOrError(ResultError error) =>
+        error switch
         {
-            UnionErrorType.Validation => Error.Validation(error.Code, error.Description),
-            UnionErrorType.Conflict => Error.Conflict(error.Code, error.Description),
-            UnionErrorType.NotFound => Error.NotFound(error.Code, error.Description),
-            UnionErrorType.Unauthorized => Error.Unauthorized(error.Code, error.Description),
-            UnionErrorType.Forbidden => Error.Forbidden(error.Code, error.Description),
-            UnionErrorType.Failure => Error.Failure(error.Code, error.Description),
-            _ => Error.Unexpected(error.Code, error.Description),
+            ValidationError => Error.Validation(error.Code, error.Description),
+            NotFoundError => Error.NotFound(error.Code, error.Description),
+            ConflictError => Error.Conflict(error.Code, error.Description),
+            UnauthorizedError => Error.Unauthorized(error.Code, error.Description),
+            ForbiddenError => Error.Forbidden(error.Code, error.Description),
         };
 }

@@ -8,7 +8,7 @@ namespace Conduit.Tags.Core.UnitTests.Domain;
 
 public class TagTests
 {
-    private static Tag ATag(string name = "dragons") => Tag.Create((TagName)TagName.Create(name).Value!);
+    private static Tag ATag(string name = "dragons") => Tag.Create(((Ok<TagName>)TagName.Create(name)).Value);
 
     [Fact]
     public void A_tag_that_enters_the_catalog_is_not_referenced_by_anything_yet()
@@ -42,7 +42,7 @@ public class TagTests
 
         var result = tag.Release();
 
-        result.Value.ShouldBeOfType<Success>();
+        result.ShouldBeOfType<Ok<Success>>();
         tag.ReferenceCount.ShouldBe(1);
         tag.IsUnreferenced.ShouldBeFalse();
         tag.DomainEvents.ShouldBeEmpty();
@@ -57,7 +57,7 @@ public class TagTests
 
         var result = tag.Release();
 
-        result.Value.ShouldBeOfType<Success>();
+        result.ShouldBeOfType<Ok<Success>>();
         tag.IsUnreferenced.ShouldBeTrue();
         tag.DomainEvents.OfType<TagRemovedFromCatalogDomainEvent>().Single().TagName.ShouldBe("dragons");
     }
@@ -69,7 +69,7 @@ public class TagTests
 
         var result = tag.Release();
 
-        result.Value.ShouldBeOfType<Error>().Type.ShouldBe(ErrorType.Validation);
+        result.ShouldBeOfType<Failure<Success>>().Error.ShouldBeOfType<ValidationError>();
         tag.ReferenceCount.ShouldBe(0);
     }
 }

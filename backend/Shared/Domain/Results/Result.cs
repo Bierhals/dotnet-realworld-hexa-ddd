@@ -1,27 +1,32 @@
 namespace Conduit.Shared.Domain.Results;
 
 /// <summary>
-/// Spike: the outcome of an operation that can fail in an expected way, built on a C# 15 union
-/// instead of <c>ErrorOr</c>. Holds either the value or the <see cref="Error"/>.
+/// Spike: the outcome of an operation that can fail in an expected way, built on a C# 15 closed
+/// hierarchy instead of <c>ErrorOr</c>. Either <see cref="Ok{T}"/> or <see cref="Failure{T}"/>.
 /// </summary>
-public readonly union Result<T>(T, Error);
-
-public enum ErrorType
+public closed record Result<T>
 {
-    Failure,
-    Validation,
-    Conflict,
-    NotFound,
-    Unauthorized,
-    Forbidden,
+    public static implicit operator Result<T>(T value) => new Ok<T>(value);
+
+    public static implicit operator Result<T>(Error error) => new Failure<T>(error);
 }
 
-public sealed record Error(string Code, string Description, ErrorType Type)
-{
-    public static Error Validation(string code, string description) => new(code, description, ErrorType.Validation);
+public sealed record Ok<T>(T Value) : Result<T>;
 
-    public static Error NotFound(string code, string description) => new(code, description, ErrorType.NotFound);
-}
+public sealed record Failure<T>(Error Error) : Result<T>;
 
 /// <summary>The value of a <see cref="Result{T}"/> that succeeded without producing anything.</summary>
 public readonly record struct Success;
+
+/// <summary>An expected failure. The derived type says what kind of failure it is.</summary>
+public closed record Error(string Code, string Description);
+
+public sealed record ValidationError(string Code, string Description) : Error(Code, Description);
+
+public sealed record NotFoundError(string Code, string Description) : Error(Code, Description);
+
+public sealed record ConflictError(string Code, string Description) : Error(Code, Description);
+
+public sealed record UnauthorizedError(string Code, string Description) : Error(Code, Description);
+
+public sealed record ForbiddenError(string Code, string Description) : Error(Code, Description);

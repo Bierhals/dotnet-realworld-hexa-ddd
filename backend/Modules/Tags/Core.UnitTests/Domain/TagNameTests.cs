@@ -11,7 +11,7 @@ public class TagNameTests
     {
         var name = TagName.Create("  dragons  ");
 
-        name.Value.ShouldBeOfType<TagName>().Value.ShouldBe("dragons");
+        name.ShouldBeOfType<Ok<TagName>>().Value.Value.ShouldBe("dragons");
     }
 
     [Theory]
@@ -21,7 +21,7 @@ public class TagNameTests
     {
         var name = TagName.Create(value);
 
-        name.Value.ShouldBeOfType<Error>().Type.ShouldBe(ErrorType.Validation);
+        name.ShouldBeOfType<Failure<TagName>>().Error.ShouldBeOfType<ValidationError>();
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public class TagNameTests
     {
         var name = TagName.Create(new string('a', 65));
 
-        name.Value.ShouldBeOfType<Error>().Type.ShouldBe(ErrorType.Validation);
+        name.ShouldBeOfType<Failure<TagName>>().Error.ShouldBeOfType<ValidationError>();
     }
 
     [Fact]
@@ -38,6 +38,6 @@ public class TagNameTests
         var first = TagName.Create("dragons");
         var second = TagName.Create("dragons");
 
-        first.Value.ShouldBe(second.Value);
+        first.ShouldBe(second);
     }
 }

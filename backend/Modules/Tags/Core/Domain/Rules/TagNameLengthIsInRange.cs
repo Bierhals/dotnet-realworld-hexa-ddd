@@ -10,12 +10,12 @@ public sealed class TagNameLengthIsInRange(string tagName)
     {
         if (string.IsNullOrWhiteSpace(tagName))
         {
-            return Error.Validation("Tag.NameRequired", "A tag name must not be empty.");
+            return new ValidationError("Tag.NameRequired", "A tag name must not be empty.");
         }
 
         if (tagName.Length > MaximumLength)
         {
-            return Error.Validation("Tag.NameTooLong", $"A tag name must not be longer than {MaximumLength} characters.");
+            return new ValidationError("Tag.NameTooLong", $"A tag name must not be longer than {MaximumLength} characters.");
         }
 
         return new Success();
