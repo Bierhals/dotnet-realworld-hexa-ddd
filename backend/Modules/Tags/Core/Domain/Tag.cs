@@ -1,7 +1,7 @@
 using Conduit.Shared.Domain;
+using Conduit.Shared.Domain.Results;
 using Conduit.Tags.Core.Domain.Events;
 using Conduit.Tags.Core.Domain.Rules;
-using ErrorOr;
 
 namespace Conduit.Tags.Core.Domain;
 
@@ -29,12 +29,11 @@ public sealed class Tag : AggregateRoot<TagName>
 
     public void Reference() => ReferenceCount++;
 
-    public ErrorOr<Success> Release()
+    public Result<Success> Release()
     {
-        var check = new TagMustBeReferenced(ReferenceCount).Check();
-        if (check.IsError)
+        if (new TagMustBeReferenced(ReferenceCount).Check() is Error error)
         {
-            return check.Errors;
+            return error;
         }
 
         ReferenceCount--;
@@ -44,6 +43,6 @@ public sealed class Tag : AggregateRoot<TagName>
             AddDomainEvent(new TagRemovedFromCatalogDomainEvent(Id.Value));
         }
 
-        return Result.Success;
+        return new Success();
     }
 }

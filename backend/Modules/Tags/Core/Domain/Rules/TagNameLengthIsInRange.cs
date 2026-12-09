@@ -1,13 +1,12 @@
-using Conduit.Shared.Domain;
-using ErrorOr;
+using Conduit.Shared.Domain.Results;
 
 namespace Conduit.Tags.Core.Domain.Rules;
 
-public sealed class TagNameLengthIsInRange(string tagName) : IBusinessRule
+public sealed class TagNameLengthIsInRange(string tagName)
 {
     public const int MaximumLength = 64;
 
-    public ErrorOr<Success> Check()
+    public Result<Success> Check()
     {
         if (string.IsNullOrWhiteSpace(tagName))
         {
@@ -19,6 +18,6 @@ public sealed class TagNameLengthIsInRange(string tagName) : IBusinessRule
             return Error.Validation("Tag.NameTooLong", $"A tag name must not be longer than {MaximumLength} characters.");
         }
 
-        return Result.Success;
+        return new Success();
     }
 }

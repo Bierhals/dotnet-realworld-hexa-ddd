@@ -1,5 +1,5 @@
+using Conduit.Shared.Domain.Results;
 using Conduit.Tags.Core.Domain;
-using ErrorOr;
 using Shouldly;
 
 namespace Conduit.Tags.Core.UnitTests.Domain;
@@ -11,8 +11,7 @@ public class TagNameTests
     {
         var name = TagName.Create("  dragons  ");
 
-        name.IsError.ShouldBeFalse();
-        name.Value.Value.ShouldBe("dragons");
+        name.Value.ShouldBeOfType<TagName>().Value.ShouldBe("dragons");
     }
 
     [Theory]
@@ -22,8 +21,7 @@ public class TagNameTests
     {
         var name = TagName.Create(value);
 
-        name.IsError.ShouldBeTrue();
-        name.FirstError.Type.ShouldBe(ErrorType.Validation);
+        name.Value.ShouldBeOfType<Error>().Type.ShouldBe(ErrorType.Validation);
     }
 
     [Fact]
@@ -31,8 +29,7 @@ public class TagNameTests
     {
         var name = TagName.Create(new string('a', 65));
 
-        name.IsError.ShouldBeTrue();
-        name.FirstError.Type.ShouldBe(ErrorType.Validation);
+        name.Value.ShouldBeOfType<Error>().Type.ShouldBe(ErrorType.Validation);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System.Threading;
 using System.Threading.Tasks;
+using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
 using Conduit.Tags.Core.Domain;
 using ErrorOr;
@@ -13,7 +14,7 @@ public sealed class UpdateArticleTagsHandler(
 {
     public async Task<ErrorOr<Success>> Handle(UpdateArticleTagsCommand command, CancellationToken cancellationToken)
     {
-        var names = TagReferenceCounter.ParseNames(command.TagNames);
+        var names = TagReferenceCounter.ParseNames(command.TagNames).ToErrorOr();
         if (names.IsError)
         {
             return names.Errors;
@@ -32,7 +33,7 @@ public sealed class UpdateArticleTagsHandler(
             return Result.Success;
         }
 
-        var applied = await tagReferenceCounter.ApplyAsync(change, cancellationToken);
+        var applied = (await tagReferenceCounter.ApplyAsync(change, cancellationToken)).ToErrorOr();
         if (applied.IsError)
         {
             return applied.Errors;
