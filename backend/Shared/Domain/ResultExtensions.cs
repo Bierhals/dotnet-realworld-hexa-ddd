@@ -51,6 +51,9 @@ public static class ResultExtensions
     public static async Task<Result<TNext>> Map<T, TNext>(this Task<Result<T>> result, Func<T, TNext> map) =>
         (await result).Map(map);
 
+    public static async Task<Result<TNext>> MapAsync<T, TNext>(this Task<Result<T>> result, Func<T, Task<TNext>> map) =>
+        await (await result).MapAsync(map);
+
     public static Result<T> Do<T>(this Result<T> result, Action<T> action)
     {
         if (result is Succeeded<T>(var value))
