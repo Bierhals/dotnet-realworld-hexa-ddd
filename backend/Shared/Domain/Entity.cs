@@ -1,5 +1,4 @@
 using System;
-using Conduit.Shared.Domain;
 
 namespace Conduit.Shared.Domain;
 
@@ -8,9 +7,9 @@ public abstract class Entity<TId> : IEquatable<Entity<TId>>
 {
     public TId Id { get; init; }
 
-#pragma warning disable CS8618 // Ein Non-Nullable-Feld muss beim Beenden des Konstruktors einen Wert ungleich NULL enthalten. Fügen Sie ggf. den „erforderlichen“ Modifizierer hinzu, oder deklarieren Sie den Modifizierer als NULL-Werte zulassend.
-    internal Entity() { } // für EF Core
-#pragma warning restore CS8618 // Ein Non-Nullable-Feld muss beim Beenden des Konstruktors einen Wert ungleich NULL enthalten. Fügen Sie ggf. den „erforderlichen“ Modifizierer hinzu, oder deklarieren Sie den Modifizierer als NULL-Werte zulassend.
+#pragma warning disable CS8618 // EF Core
+    internal Entity() { } // for EF Core
+#pragma warning restore CS8618
     protected Entity(TId id) => Id = id;
 
     public bool Equals(Entity<TId>? other)

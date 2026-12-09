@@ -31,7 +31,7 @@ public sealed class DeleteCommentHandler(
                         // Comment numbers are unique across all articles, so a comment that belongs to a different
                         // article is simply not found under this one.
                         return await comment.ToResult(notFound)
-                            .Then(c => c.BelongsTo(id) ? c : (Result<Comment>)notFound)
+                            .Then<Comment, Comment>(c => c.BelongsTo(id) ? c : notFound)
                             .Then(c => c.EnsureCanBeDeletedBy(requester).Map(_ => c))
                             .DoAsync(async c =>
                             {

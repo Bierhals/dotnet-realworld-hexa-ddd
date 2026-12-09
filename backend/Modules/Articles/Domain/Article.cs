@@ -78,7 +78,7 @@ public sealed class Article : AggregateRoot<ArticleId>
         IReadOnlyCollection<TagName>? tagNames,
         DateTime nowUtc)
     {
-        if (!new OnlyTheAuthorCanChangeTheArticle(AuthorId, editor).Check().TryGetValue(out _, out var error))
+        if (new OnlyTheAuthorCanChangeTheArticle(AuthorId, editor).Check() is Failed<Success>(var error))
         {
             return error;
         }

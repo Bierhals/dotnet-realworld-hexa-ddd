@@ -41,7 +41,7 @@ public sealed class User : AggregateRoot<UserId>
 
     public Result<Success> ChangeUsername(Username newUsername)
     {
-        if (!new NewUsernameMustBeDifferent(newUsername, Username).Check().TryGetValue(out _, out var error))
+        if (new NewUsernameMustBeDifferent(newUsername, Username).Check() is Failed<Success>(var error))
         {
             return error;
         }
@@ -54,7 +54,7 @@ public sealed class User : AggregateRoot<UserId>
 
     public Result<Success> ChangeEmail(UserEmail newEmail)
     {
-        if (!new NewUserEmailMustBeDifferent(newEmail, Email).Check().TryGetValue(out _, out var error))
+        if (new NewUserEmailMustBeDifferent(newEmail, Email).Check() is Failed<Success>(var error))
         {
             return error;
         }

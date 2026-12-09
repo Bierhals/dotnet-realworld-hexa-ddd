@@ -15,7 +15,7 @@ internal sealed class FakeTagsRepository : ITagsRepository
 
     public void Seed(string name, int referenceCount)
     {
-        var tag = Tag.Create(((Succeeded<TagName>)TagName.Create(name)).Value);
+        var tag = Tag.Create(TagName.Create(name).ShouldSucceed());
         for (var i = 0; i < referenceCount; i++)
         {
             tag.Reference();

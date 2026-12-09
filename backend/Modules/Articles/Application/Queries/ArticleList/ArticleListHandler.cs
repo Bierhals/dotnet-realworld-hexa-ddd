@@ -24,32 +24,20 @@ public sealed class ArticleListHandler(
         Guid? authorId = null;
         if (!string.IsNullOrWhiteSpace(query.Author))
         {
-            var author = await FindUserIdAsync(query.Author, cancellationToken);
-            switch (author)
+            authorId = await profileReader.FindUserIdAsync(query.Author, cancellationToken);
+            if (authorId is null)
             {
-                case Failed<Guid>(NotFoundError):
-                    return Empty;
-                case Failed<Guid>(var error):
-                    return error;
-                case Succeeded<Guid>(var userId):
-                    authorId = userId;
-                    break;
+                return Empty;
             }
         }
 
         Guid? favoritedById = null;
         if (!string.IsNullOrWhiteSpace(query.FavoritedBy))
         {
-            var favoritedBy = await FindUserIdAsync(query.FavoritedBy, cancellationToken);
-            switch (favoritedBy)
+            favoritedById = await profileReader.FindUserIdAsync(query.FavoritedBy, cancellationToken);
+            if (favoritedById is null)
             {
-                case Failed<Guid>(NotFoundError):
-                    return Empty;
-                case Failed<Guid>(var error):
-                    return error;
-                case Succeeded<Guid>(var userId):
-                    favoritedById = userId;
-                    break;
+                return Empty;
             }
         }
 
@@ -73,8 +61,4 @@ public sealed class ArticleListHandler(
         return new ArticleListReadModel(articles, page.TotalCount);
     }
 
-    private async Task<Result<Guid>> FindUserIdAsync(string username, CancellationToken cancellationToken) =>
-        await profileReader.FindUserIdAsync(username, cancellationToken) is { } userId
-            ? userId
-            : Error.NotFound("User.NotFound", $"No user is named '{username}'.");
 }

@@ -165,8 +165,10 @@ or an API consumer.
     that is not mapped fails the build (CS8509).
   - Chaining: `Then` for a step that can fail, `Map` for a step that cannot,
     `Do` for a side effect; each with an `Async` variant.
-  - Imperative early return:
-    `if (!result.TryGetValue(out var value, out var error)) return error;`
+  - Early return on failure, one form per case:
+    - With a value: `if (!result.TryGetValue(out var value, out var error)) return error;`
+    - Without a value (`Result<Success>`): `if (result is Failed<Success>(var error)) return error;`
+    - Where the steps form a sequence, chain them with `Then` / `Map` / `Do` instead.
   - Tests assert with `ShouldSucceed()` / `ShouldFail()` from
     `backend/Testing/ResultAssertions.cs`, linked into every test project.
 - **Early-exit on rule checks** — don't collect multiple errors in a chain;

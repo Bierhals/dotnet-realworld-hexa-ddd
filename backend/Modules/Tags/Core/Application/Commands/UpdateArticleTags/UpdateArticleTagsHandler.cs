@@ -31,9 +31,9 @@ public sealed class UpdateArticleTagsHandler(
             return Result.Success;
         }
 
-        if (!(await tagReferenceCounter.ApplyAsync(change, cancellationToken)).TryGetValue(out _, out error))
+        if (await tagReferenceCounter.ApplyAsync(change, cancellationToken) is Failed<Success>(var applyError))
         {
-            return error;
+            return applyError;
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

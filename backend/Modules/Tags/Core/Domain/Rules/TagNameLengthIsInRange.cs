@@ -2,7 +2,7 @@ using Conduit.Shared.Domain;
 
 namespace Conduit.Tags.Core.Domain.Rules;
 
-public sealed class TagNameLengthIsInRange(string tagName)
+public sealed class TagNameLengthIsInRange(string tagName) : IBusinessRule
 {
     public const int MaximumLength = 64;
 
@@ -10,14 +10,14 @@ public sealed class TagNameLengthIsInRange(string tagName)
     {
         if (string.IsNullOrWhiteSpace(tagName))
         {
-            return new ValidationError("Tag.NameRequired", "A tag name must not be empty.");
+            return Error.Validation("Tag.NameRequired", "A tag name must not be empty.");
         }
 
         if (tagName.Length > MaximumLength)
         {
-            return new ValidationError("Tag.NameTooLong", $"A tag name must not be longer than {MaximumLength} characters.");
+            return Error.Validation("Tag.NameTooLong", $"A tag name must not be longer than {MaximumLength} characters.");
         }
 
-        return new Success();
+        return Result.Success;
     }
 }

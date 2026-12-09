@@ -42,6 +42,6 @@ public sealed class Tag : AggregateRoot<TagName>
             AddDomainEvent(new TagRemovedFromCatalogDomainEvent(Id.Value));
         }
 
-        return new Success();
+        return Result.Success;
     }
 }

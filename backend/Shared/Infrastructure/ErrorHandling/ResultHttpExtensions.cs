@@ -39,7 +39,7 @@ public static class ResultHttpExtensions
     public static async Task<Results<NoContent, ProblemHttpResult>> ToNoContentResult(this Task<Result<Success>> result) =>
         (await result).ToNoContentResult();
 
-    // No discard arm: Error is closed, so the compiler reports a kind of error that is not mapped.
+    // No discard arm: Error is closed, so an unmapped kind fails the build.
     public static ProblemHttpResult ToProblemResult(this Error error) =>
         error switch
         {

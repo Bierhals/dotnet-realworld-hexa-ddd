@@ -52,7 +52,7 @@ public sealed class TagReferenceCounter(ITagsRepository tagsRepository)
             }
         }
 
-        return new Success();
+        return Result.Success;
     }
 
     /// <summary>
@@ -64,14 +64,12 @@ public sealed class TagReferenceCounter(ITagsRepository tagsRepository)
         var names = new List<TagName>();
         foreach (var tagName in tagNames)
         {
-            switch (TagName.Create(tagName))
+            if (!TagName.Create(tagName).TryGetValue(out var name, out var error))
             {
-                case Failed<TagName>(var error):
-                    return error;
-                case Succeeded<TagName>(var name):
-                    names.Add(name);
-                    break;
+                return error;
             }
+
+            names.Add(name);
         }
 
         return names;
