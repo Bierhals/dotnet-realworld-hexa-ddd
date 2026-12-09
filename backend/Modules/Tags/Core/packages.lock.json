@@ -2,12 +2,6 @@
   "version": 2,
   "dependencies": {
     "net11.0": {
-      "ErrorOr": {
-        "type": "Direct",
-        "requested": "[2.1.1, )",
-        "resolved": "2.1.1",
-        "contentHash": "Y/AhvEZ5DjSi993Db1VrnYpK8YpM4o+tonF4f+AtXDzrIHYvbjWJD7fpip+ugSwW8kMw+XXEnMlJM7E0BKJBWA=="
-      },
       "Microsoft.EntityFrameworkCore": {
         "type": "Direct",
         "requested": "[10.0.15, )",
@@ -346,18 +340,14 @@
       "conduit.shared.application": {
         "type": "Project",
         "dependencies": {
-          "Conduit.Shared.Domain": "[1.0.0, )",
-          "ErrorOr": "[2.1.1, )"
+          "Conduit.Shared.Domain": "[1.0.0, )"
         }
       },
       "conduit.shared.contracts": {
         "type": "Project"
       },
       "conduit.shared.domain": {
-        "type": "Project",
-        "dependencies": {
-          "ErrorOr": "[2.1.1, )"
-        }
+        "type": "Project"
       },
       "conduit.shared.infrastructure": {
         "type": "Project",
@@ -365,7 +355,6 @@
           "Conduit.Shared.Application": "[1.0.0, )",
           "Conduit.Shared.Contracts": "[1.0.0, )",
           "Conduit.Shared.Domain": "[1.0.0, )",
-          "ErrorOr": "[2.1.1, )",
           "Microsoft.EntityFrameworkCore": "[10.0.15, )",
           "WolverineFx.EntityFrameworkCore": "[6.67.0, )"
         }

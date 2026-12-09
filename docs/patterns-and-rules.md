@@ -15,7 +15,7 @@ and is kept **separate** from Domain Event dispatch:
 |---|---|---|---|
 | Number of handlers | 0 to N | exactly 1 | exactly 1 |
 | Timing | after a successful aggregate change | entry point of a use case | entry point of a use case |
-| Return value | none (fire-and-forget) | `ErrorOr<Success>` / `ErrorOr<T>` | `ErrorOr<T>` |
+| Return value | none (fire-and-forget) | `Result<Success>` / `Result<T>` | `Result<T>` |
 | Delivery | in memory; translated into integration events at save time ([Domain Events](domain-events.md)) | synchronous, within the transaction | synchronous, usually read-only |
 
 They are kept as separate interfaces and dispatch paths because of these
@@ -32,29 +32,29 @@ public interface IQuery<TResponse> { }
 
 public interface ICommandHandler<TCommand> where TCommand : ICommand
 {
-    Task<ErrorOr<Success>> Handle(TCommand command, CancellationToken ct);
+    Task<Result<Success>> Handle(TCommand command, CancellationToken ct);
 }
 
 public interface ICommandHandler<TCommand, TResponse> where TCommand : ICommand<TResponse>
 {
-    Task<ErrorOr<TResponse>> Handle(TCommand command, CancellationToken ct);
+    Task<Result<TResponse>> Handle(TCommand command, CancellationToken ct);
 }
 
 public interface IQueryHandler<TQuery, TResponse> where TQuery : IQuery<TResponse>
 {
-    Task<ErrorOr<TResponse>> Handle(TQuery query, CancellationToken ct);
+    Task<Result<TResponse>> Handle(TQuery query, CancellationToken ct);
 }
 
 public interface ISender
 {
-    Task<ErrorOr<Success>> Send(ICommand command, CancellationToken ct);
-    Task<ErrorOr<TResponse>> Send<TResponse>(ICommand<TResponse> command, CancellationToken ct);
-    Task<ErrorOr<TResponse>> Send<TResponse>(IQuery<TResponse> query, CancellationToken ct);
+    Task<Result<Success>> Send(ICommand command, CancellationToken ct);
+    Task<Result<TResponse>> Send<TResponse>(ICommand<TResponse> command, CancellationToken ct);
+    Task<Result<TResponse>> Send<TResponse>(IQuery<TResponse> query, CancellationToken ct);
 }
 ```
 
 All three variants (`ICommand`, `ICommand<T>`, `IQuery<T>`) consistently
-return `ErrorOr<...>` — there is no difference in shape between "with" and
+return `Result<...>` — there is no difference in shape between "with" and
 "without" a payload.
 
 **Example handler**
@@ -67,7 +67,7 @@ public sealed class PublishArticleCommandHandler : ICommandHandler<PublishArticl
     private readonly IArticleRepository _articleRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public async Task<ErrorOr<PublishArticleResult>> Handle(PublishArticleCommand command, CancellationToken ct)
+    public async Task<Result<PublishArticleResult>> Handle(PublishArticleCommand command, CancellationToken ct)
     {
         var article = await _articleRepository.GetByIdAsync(new ArticleId(command.ArticleId), ct);
         if (article is null)
@@ -75,10 +75,9 @@ public sealed class PublishArticleCommandHandler : ICommandHandler<PublishArticl
             return Error.NotFound("Article.NotFound", "Article was not found.");
         }
 
-        var result = article.Publish();
-        if (result.IsError)
+        if (article.Publish() is Failed<Success>(var error))
         {
-            return result.Errors;
+            return error;
         }
 
         await _unitOfWork.SaveChangesAsync(ct); // integration events go into the outbox here, invisibly
@@ -122,14 +121,14 @@ or an API consumer.
       : ICommandHandler<TCommand, TResponse>
       where TCommand : ICommand<TResponse>
   {
-      public async Task<ErrorOr<TResponse>> Handle(TCommand command, CancellationToken ct)
+      public async Task<Result<TResponse>> Handle(TCommand command, CancellationToken ct)
       {
           await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
           var result = await inner.Handle(command, ct);
-          if (result.IsError)
+          if (result is Failed<TResponse>)
           {
               await transaction.RollbackAsync(ct);
-              return result.Errors;
+              return result;
           }
           await unitOfWork.SaveChangesAsync(ct);
           await transaction.CommitAsync(ct);
@@ -154,9 +153,22 @@ or an API consumer.
 - **Ubiquitous language over technical labeling** — no `MoneyValueObject`, no
   `ArticlePublishedEvent`; the classification comes from the
   folder/namespace, not the class name.
-- **Use `ErrorOr` consistently** for domain-level outcomes (business rules,
+- **Use `Result<T>` consistently** for domain-level outcomes (business rules,
   aggregate methods, commands, queries) — exceptions stay reserved for
-  programming errors and genuine technical failures.
+  programming errors and genuine technical failures. `Result<T>` and `Error`
+  live in `Conduit.Shared.Domain` and are C# 15 closed hierarchies:
+  - `Result<T>` is either `Succeeded<T>` or `Failed<T>`. A value or an
+    `Error` converts to it implicitly.
+  - `Error` is one of `ValidationError`, `NotFoundError`, `ConflictError`,
+    `UnauthorizedError`, `ForbiddenError`. No other assembly can derive from
+    it, so a `switch` over these kinds needs no discard arm, and a new kind
+    that is not mapped fails the build (CS8509).
+  - Chaining: `Then` for a step that can fail, `Map` for a step that cannot,
+    `Do` for a side effect; each with an `Async` variant.
+  - Imperative early return:
+    `if (!result.TryGetValue(out var value, out var error)) return error;`
+  - Tests assert with `ShouldSucceed()` / `ShouldFail()` from
+    `backend/Testing/ResultAssertions.cs`, linked into every test project.
 - **Early-exit on rule checks** — don't collect multiple errors in a chain;
   the first failing rule wins.
 - **Domain stays persistence- and transaction-free** — `IUnitOfWork` is only
@@ -173,4 +185,3 @@ or an API consumer.
 - Martin Fowler, [*Mediator*](https://martinfowler.com/eaaDev/EventMediator.html) and [*Decorator*](https://en.wikipedia.org/wiki/Decorator_pattern) — the generic pattern descriptions behind [§3](#3-further-patterns).
 - Microsoft Learn, [*EF Core: SaveChanges interceptors*](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/interceptors) — the interception mechanism, and why it does not fit the outbox flow (see [§3](#3-further-patterns)).
 - Refactoring Guru, [*Design Patterns catalogue*](https://refactoring.guru/design-patterns) — reference catalogue for Mediator, Decorator, and Strategy.
-- [ErrorOr](https://github.com/amantinband/error-or) — the library used throughout for `ErrorOr<T>` return values.

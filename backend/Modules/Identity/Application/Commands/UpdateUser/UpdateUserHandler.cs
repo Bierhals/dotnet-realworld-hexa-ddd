@@ -7,13 +7,13 @@ using Conduit.Identity.Domain.ValueObjects;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
 using Conduit.Shared.Application.Optional;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Identity.Application.Commands.UpdateUser;
 
 public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, IUnitOfWork unitOfWork, IUsersRepository usersRepository, UniqueUserEmailValidator uniqueEmailValidator, UniqueUsernameValidator uniqueUsernameValidator, IPasswordHasher passwordHasher) : ICommandHandler<UpdateUserCommand>
 {
-    public async Task<ErrorOr<Success>> Handle(UpdateUserCommand message, CancellationToken cancellationToken)
+    public async Task<Result<Success>> Handle(UpdateUserCommand message, CancellationToken cancellationToken)
     {
         return await GetCurrentUserAsync(cancellationToken)
             .ThenAsync(user => ApplyUsernameAsync(user, message.Username, cancellationToken))
@@ -21,18 +21,18 @@ public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, 
             .Then(user => ApplyPassword(user, message.Password))
             .Then(user => ApplyBio(user, message.Bio))
             .Then(user => ApplyImage(user, message.Image))
-            .ThenDoAsync(user => unitOfWork.SaveChangesAsync(cancellationToken))
+            .DoAsync(user => unitOfWork.SaveChangesAsync(cancellationToken))
             .Then(_ => Result.Success);
     }
 
-    private Task<ErrorOr<User>> GetCurrentUserAsync(CancellationToken cancellationToken)
+    private Task<Result<User>> GetCurrentUserAsync(CancellationToken cancellationToken)
     {
         var currentUserId = currentUserAccessor.GetCurrentUserId() ?? throw new UnauthorizedAccessException("No authenticated user.");
 
         return usersRepository.GetByIdAsync(UserId.From(currentUserId), cancellationToken);
     }
 
-    private async Task<ErrorOr<User>> ApplyUsernameAsync(User user, Optional<string> username, CancellationToken cancellationToken)
+    private async Task<Result<User>> ApplyUsernameAsync(User user, Optional<string> username, CancellationToken cancellationToken)
     {
         if (!username.IsSpecified)
         {
@@ -40,11 +40,11 @@ public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, 
         }
 
         return await Username.Create(username.Value)
-            .ThenEnsureAsync(async newUsername => await uniqueUsernameValidator.IsUniqueAsync(newUsername, user.Id, cancellationToken).Then(_ => newUsername))
-            .Then(newUsername => user.ChangeUsername(newUsername).Then(_ => user));
+            .ThenAsync(async newUsername => await uniqueUsernameValidator.IsUniqueAsync(newUsername, user.Id, cancellationToken).Map(_ => newUsername))
+            .Then(newUsername => user.ChangeUsername(newUsername).Map(_ => user));
     }
 
-    private async Task<ErrorOr<User>> ApplyEmailAsync(User user, Optional<string> email, CancellationToken cancellationToken)
+    private async Task<Result<User>> ApplyEmailAsync(User user, Optional<string> email, CancellationToken cancellationToken)
     {
         if (!email.IsSpecified)
         {
@@ -52,11 +52,11 @@ public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, 
         }
 
         return await UserEmail.Create(email.Value)
-            .ThenEnsureAsync(async newEmail => await uniqueEmailValidator.IsUniqueAsync(newEmail, user.Id, cancellationToken).Then(_ => newEmail))
-            .Then(newEmail => user.ChangeEmail(newEmail).Then(_ => user));
+            .ThenAsync(async newEmail => await uniqueEmailValidator.IsUniqueAsync(newEmail, user.Id, cancellationToken).Map(_ => newEmail))
+            .Then(newEmail => user.ChangeEmail(newEmail).Map(_ => user));
     }
 
-    private ErrorOr<User> ApplyPassword(User user, Optional<string> password)
+    private Result<User> ApplyPassword(User user, Optional<string> password)
     {
         if (password.IsSpecified)
         {
@@ -66,7 +66,7 @@ public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, 
         return user;
     }
 
-    private static ErrorOr<User> ApplyBio(User user, Optional<string?> bio)
+    private static Result<User> ApplyBio(User user, Optional<string?> bio)
     {
         if (bio.IsSpecified)
         {
@@ -76,7 +76,7 @@ public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, 
         return user;
     }
 
-    private static ErrorOr<User> ApplyImage(User user, Optional<string?> image)
+    private static Result<User> ApplyImage(User user, Optional<string?> image)
     {
         if (!image.IsSpecified)
         {
@@ -90,7 +90,7 @@ public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, 
         }
 
         return UserImage.Create(image.Value)
-            .ThenDo(userImage => user.ChangeImage(userImage))
-            .Then(_ => user);
+            .Do(userImage => user.ChangeImage(userImage))
+            .Map(_ => user);
     }
 }

@@ -2,7 +2,6 @@ using Conduit.Identity.Domain.Events;
 using Conduit.Identity.Domain.Rules;
 using Conduit.Identity.Domain.ValueObjects;
 using Conduit.Shared.Domain;
-using ErrorOr;
 
 namespace Conduit.Identity.Domain;
 
@@ -40,12 +39,11 @@ public sealed class User : AggregateRoot<UserId>
         AddDomainEvent(new PasswordChangedDomainEvent(Username.Value));
     }
 
-    public ErrorOr<Success> ChangeUsername(Username newUsername)
+    public Result<Success> ChangeUsername(Username newUsername)
     {
-        var usernameCheck = new NewUsernameMustBeDifferent(newUsername, Username).Check();
-        if (usernameCheck.IsError)
+        if (!new NewUsernameMustBeDifferent(newUsername, Username).Check().TryGetValue(out _, out var error))
         {
-            return usernameCheck.Errors;
+            return error;
         }
 
         var previousUsername = Username.Value;
@@ -54,12 +52,11 @@ public sealed class User : AggregateRoot<UserId>
         return Result.Success;
     }
 
-    public ErrorOr<Success> ChangeEmail(UserEmail newEmail)
+    public Result<Success> ChangeEmail(UserEmail newEmail)
     {
-        var emailCheck = new NewUserEmailMustBeDifferent(newEmail, Email).Check();
-        if (emailCheck.IsError)
+        if (!new NewUserEmailMustBeDifferent(newEmail, Email).Check().TryGetValue(out _, out var error))
         {
-            return emailCheck.Errors;
+            return error;
         }
 
         Email = newEmail;

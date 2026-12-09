@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Articles.Application.Commands.CreateArticle;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.Commands.CreateArticle;
@@ -13,7 +13,7 @@ public class CreateArticleHandlerTests
     private readonly FakeArticlesRepository _articles = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
 
-    private Task<ErrorOr<string>> Create(
+    private Task<Result<string>> Create(
         string title = "How to train your dragon",
         string? author = "alice",
         params string[] tags) =>
@@ -33,8 +33,7 @@ public class CreateArticleHandlerTests
     {
         var result = await Create();
 
-        result.IsError.ShouldBeFalse();
-        result.Value.ShouldBe("how-to-train-your-dragon");
+        result.ShouldSucceed().ShouldBe("how-to-train-your-dragon");
         _articles.Articles.ShouldHaveSingleItem().AuthorId.ShouldBe(TestUsers.UserId("alice"));
         _unitOfWork.SaveCount.ShouldBe(1);
     }
@@ -44,8 +43,7 @@ public class CreateArticleHandlerTests
     {
         var result = await Create(tags: [new string('x', 200)]);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Validation);
+        result.ShouldFail().ShouldBeOfType<ValidationError>();
         _articles.Articles.ShouldBeEmpty();
         _unitOfWork.SaveCount.ShouldBe(0);
     }
@@ -55,8 +53,7 @@ public class CreateArticleHandlerTests
     {
         var result = await Create(title: "   ");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Validation);
+        result.ShouldFail().ShouldBeOfType<ValidationError>();
         _articles.Articles.ShouldBeEmpty();
     }
 
@@ -65,8 +62,7 @@ public class CreateArticleHandlerTests
     {
         var result = await Create(author: null);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Unauthorized);
+        result.ShouldFail().ShouldBeOfType<UnauthorizedError>();
         _articles.Articles.ShouldBeEmpty();
     }
 }

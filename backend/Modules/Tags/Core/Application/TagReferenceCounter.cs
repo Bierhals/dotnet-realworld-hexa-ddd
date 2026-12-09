@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Conduit.Shared.Domain.Results;
+using Conduit.Shared.Domain;
 using Conduit.Tags.Core.Domain;
 
 namespace Conduit.Tags.Core.Application;
@@ -41,7 +41,7 @@ public sealed class TagReferenceCounter(ITagsRepository tagsRepository)
                 continue;
             }
 
-            if (tag.Release() is Failure<Success>(var error))
+            if (tag.Release() is Failed<Success>(var error))
             {
                 return error;
             }
@@ -66,9 +66,9 @@ public sealed class TagReferenceCounter(ITagsRepository tagsRepository)
         {
             switch (TagName.Create(tagName))
             {
-                case Failure<TagName>(var error):
+                case Failed<TagName>(var error):
                     return error;
-                case Ok<TagName>(var name):
+                case Succeeded<TagName>(var name):
                     names.Add(name);
                     break;
             }

@@ -5,7 +5,7 @@ using Conduit.Articles.Application.Commands.DeleteArticle;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
 using Conduit.Articles.Domain;
 using Conduit.Articles.Domain.ValueObjects;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.Commands.DeleteArticle;
@@ -19,7 +19,7 @@ public class DeleteArticleHandlerTests
     private readonly FakeArticleFavoritesRepository _favorites = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
 
-    private Task<ErrorOr<Success>> Delete(string slug, string? requester = "alice") =>
+    private Task<Result<Success>> Delete(string slug, string? requester = "alice") =>
         new DeleteArticleHandler(_articles, _comments, _favorites, _unitOfWork, new StubCurrentUserAccessor(requester))
             .Handle(new DeleteArticleCommand { Slug = slug }, CancellationToken.None);
 
@@ -30,7 +30,7 @@ public class DeleteArticleHandlerTests
 
         var result = await Delete("how-to-train-your-dragon");
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         _articles.Articles.ShouldBeEmpty();
         _unitOfWork.SaveCount.ShouldBe(1);
     }
@@ -43,13 +43,13 @@ public class DeleteArticleHandlerTests
             CommentId.From(1),
             article.Id,
             TestUsers.UserId("bob"),
-            CommentBody.Create("nice one").Value,
+            CommentBody.Create("nice one").ShouldSucceed(),
             CommentedAt));
         _favorites.Seed(article.Id, "bob");
 
         var result = await Delete("how-to-train-your-dragon");
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         _comments.Comments.ShouldBeEmpty();
         _favorites.Favorites.ShouldBeEmpty();
     }
@@ -63,7 +63,7 @@ public class DeleteArticleHandlerTests
             CommentId.From(1),
             other.Id,
             TestUsers.UserId("bob"),
-            CommentBody.Create("elsewhere").Value,
+            CommentBody.Create("elsewhere").ShouldSucceed(),
             CommentedAt));
         _favorites.Seed(other.Id, "bob");
 
@@ -80,8 +80,7 @@ public class DeleteArticleHandlerTests
 
         var result = await Delete("how-to-train-your-dragon", requester: "bob");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Forbidden);
+        result.ShouldFail().ShouldBeOfType<ForbiddenError>();
         _articles.Articles.ShouldHaveSingleItem();
     }
 
@@ -90,6 +89,6 @@ public class DeleteArticleHandlerTests
     {
         var result = await Delete("no-such-article");
 
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+        result.ShouldFail().ShouldBeOfType<NotFoundError>();
     }
 }

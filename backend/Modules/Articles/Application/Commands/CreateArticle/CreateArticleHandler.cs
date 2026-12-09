@@ -5,7 +5,7 @@ using Conduit.Articles.Domain;
 using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Application.Commands.CreateArticle;
 
@@ -14,44 +14,39 @@ public sealed class CreateArticleHandler(
     IUnitOfWork unitOfWork,
     ICurrentUserAccessor currentUserAccessor) : ICommandHandler<CreateArticleCommand, string>
 {
-    public async Task<ErrorOr<string>> Handle(CreateArticleCommand command, CancellationToken cancellationToken)
+    public async Task<Result<string>> Handle(CreateArticleCommand command, CancellationToken cancellationToken)
     {
-        var author = CurrentUser.Resolve(currentUserAccessor);
-        if (author.IsError)
+        if (!CurrentUser.Resolve(currentUserAccessor).TryGetValue(out var author, out var error))
         {
-            return author.Errors;
+            return error;
         }
 
-        var title = ArticleTitle.Create(command.Title);
-        if (title.IsError)
+        if (!ArticleTitle.Create(command.Title).TryGetValue(out var title, out error))
         {
-            return title.Errors;
+            return error;
         }
 
-        var description = ArticleDescription.Create(command.Description);
-        if (description.IsError)
+        if (!ArticleDescription.Create(command.Description).TryGetValue(out var description, out error))
         {
-            return description.Errors;
+            return error;
         }
 
-        var body = ArticleBody.Create(command.Body);
-        if (body.IsError)
+        if (!ArticleBody.Create(command.Body).TryGetValue(out var body, out error))
         {
-            return body.Errors;
+            return error;
         }
 
-        var tagNames = TagNameList.Create(command.TagList);
-        if (tagNames.IsError)
+        if (!TagNameList.Create(command.TagList).TryGetValue(out var tagNames, out error))
         {
-            return tagNames.Errors;
+            return error;
         }
 
         var article = Article.Publish(
-            author.Value,
-            title.Value,
-            description.Value,
-            body.Value,
-            tagNames.Value,
+            author,
+            title,
+            description,
+            body,
+            tagNames,
             DateTime.UtcNow);
 
         articlesRepository.Add(article);

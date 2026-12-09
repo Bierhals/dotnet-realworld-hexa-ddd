@@ -1,4 +1,4 @@
-using Conduit.Shared.Domain.Results;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Tags.Core.Domain.Rules;
 

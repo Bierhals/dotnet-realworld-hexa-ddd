@@ -5,7 +5,6 @@ using Conduit.Articles.Domain.Events;
 using Conduit.Articles.Domain.Rules;
 using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Shared.Domain;
-using ErrorOr;
 
 namespace Conduit.Articles.Domain;
 
@@ -71,7 +70,7 @@ public sealed class Article : AggregateRoot<ArticleId>
     /// Applies the fields that were supplied - a <c>null</c> means "leave unchanged". An edit that
     /// changes nothing leaves the article, its revision and its events untouched.
     /// </summary>
-    public ErrorOr<Success> Edit(
+    public Result<Success> Edit(
         UserId editor,
         ArticleTitle? title,
         ArticleDescription? description,
@@ -79,10 +78,9 @@ public sealed class Article : AggregateRoot<ArticleId>
         IReadOnlyCollection<TagName>? tagNames,
         DateTime nowUtc)
     {
-        var check = new OnlyTheAuthorCanChangeTheArticle(AuthorId, editor).Check();
-        if (check.IsError)
+        if (!new OnlyTheAuthorCanChangeTheArticle(AuthorId, editor).Check().TryGetValue(out _, out var error))
         {
-            return check.Errors;
+            return error;
         }
 
         var changed = false;
@@ -124,7 +122,7 @@ public sealed class Article : AggregateRoot<ArticleId>
     /// Checks that the requester may delete the article and announces the deletion. Removing the
     /// aggregate from the store stays with the caller.
     /// </summary>
-    public ErrorOr<Success> Delete(UserId requester) =>
+    public Result<Success> Delete(UserId requester) =>
         new OnlyTheAuthorCanChangeTheArticle(AuthorId, requester).Check()
             .Then(_ =>
             {

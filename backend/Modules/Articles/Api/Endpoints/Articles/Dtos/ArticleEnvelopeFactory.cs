@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Conduit.Articles.Application;
 using Conduit.Articles.Application.Queries.ArticleDetails;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Api.Endpoints.Articles.Dtos;
 
@@ -15,12 +15,12 @@ internal static class ArticleEnvelopeFactory
     /// Renders an article by slug. Commands return only the slug they affected and let this build
     /// the response, so that the shape of an article is assembled in exactly one place.
     /// </summary>
-    public static Task<ErrorOr<ArticleEnvelope>> BuildAsync(
+    public static Task<Result<ArticleEnvelope>> BuildAsync(
         string slug,
         ICqrsMediator mediator,
         CancellationToken cancellationToken) =>
         mediator.Send(new ArticleDetailsQuery { Slug = slug }, cancellationToken)
-            .Then(article => new ArticleEnvelope(Create(article)));
+            .Map(article => new ArticleEnvelope(Create(article)));
 
     public static ArticleResponse Create(ArticleReadModel article) => new()
     {

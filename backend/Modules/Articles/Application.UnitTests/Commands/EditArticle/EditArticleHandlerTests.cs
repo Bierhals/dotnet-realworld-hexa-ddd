@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Conduit.Articles.Application.Commands.EditArticle;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
 using Conduit.Shared.Application.Optional;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.Commands.EditArticle;
@@ -14,7 +14,7 @@ public class EditArticleHandlerTests
     private readonly FakeArticlesRepository _articles = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
 
-    private Task<ErrorOr<string>> Edit(
+    private Task<Result<string>> Edit(
         string slug,
         string? editor = "alice",
         Optional<string> title = default,
@@ -32,8 +32,7 @@ public class EditArticleHandlerTests
 
         var result = await Edit("how-to-train-your-dragon", title: new Optional<string>("How to tame your dragon"));
 
-        result.IsError.ShouldBeFalse();
-        result.Value.ShouldBe("how-to-tame-your-dragon");
+        result.ShouldSucceed().ShouldBe("how-to-tame-your-dragon");
         _unitOfWork.SaveCount.ShouldBe(1);
     }
 
@@ -44,8 +43,7 @@ public class EditArticleHandlerTests
 
         var result = await Edit("how-to-train-your-dragon", editor: "bob", title: new Optional<string>("Hijacked"));
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Forbidden);
+        result.ShouldFail().ShouldBeOfType<ForbiddenError>();
         article.Title.Value.ShouldBe("How to train your dragon");
         _unitOfWork.SaveCount.ShouldBe(0);
     }
@@ -55,8 +53,7 @@ public class EditArticleHandlerTests
     {
         var result = await Edit("no-such-article", title: new Optional<string>("Whatever"));
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+        result.ShouldFail().ShouldBeOfType<NotFoundError>();
     }
 
     [Fact]
@@ -66,7 +63,7 @@ public class EditArticleHandlerTests
 
         var result = await Edit("how-to-train-your-dragon", tags: new Optional<string[]>([new string('x', 200)]));
 
-        result.IsError.ShouldBeTrue();
+        result.ShouldFail();
         _unitOfWork.SaveCount.ShouldBe(0);
     }
 }

@@ -5,9 +5,9 @@ using System.Threading.Tasks;
 using Conduit.Articles.Api.Endpoints.Comments.Dtos;
 using Conduit.Articles.Application.Queries.CommentList;
 using Conduit.Shared.Application.Cqrs;
+using Conduit.Shared.Domain;
 using Conduit.Shared.Infrastructure.ApiEndpoints;
 using Conduit.Shared.Infrastructure.ErrorHandling;
-using ErrorOr;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -37,6 +37,6 @@ internal sealed class ListCommentsEndpoint : IEndpoint
         ICqrsMediator mediator,
         CancellationToken cancellationToken) =>
         mediator.Send(new CommentListQuery { Slug = slug }, cancellationToken)
-            .Then(CommentEnvelopeFactory.Create)
+            .Map(CommentEnvelopeFactory.Create)
             .ToOkResult();
 }

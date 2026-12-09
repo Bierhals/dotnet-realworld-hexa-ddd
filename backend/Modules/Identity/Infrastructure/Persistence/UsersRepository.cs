@@ -2,14 +2,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Identity.Domain;
 using Conduit.Identity.Domain.ValueObjects;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Conduit.Identity.Infrastructure.Persistence;
 
 public sealed class UsersRepository(IdentityDbContext dbContext) : IUsersRepository
 {
-    public async Task<ErrorOr<User>> GetByIdAsync(UserId id, CancellationToken ct = default)
+    public async Task<Result<User>> GetByIdAsync(UserId id, CancellationToken ct = default)
     {
         var user = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
         return user is null
@@ -17,7 +17,7 @@ public sealed class UsersRepository(IdentityDbContext dbContext) : IUsersReposit
             : user;
     }
 
-    public async Task<ErrorOr<User>> GetByEmailAsync(UserEmail email, CancellationToken ct = default)
+    public async Task<Result<User>> GetByEmailAsync(UserEmail email, CancellationToken ct = default)
     {
         var user = await dbContext.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
         return user is null
@@ -25,7 +25,7 @@ public sealed class UsersRepository(IdentityDbContext dbContext) : IUsersReposit
             : user;
     }
 
-    public async Task<ErrorOr<User>> GetByUsernameAsync(Username username, CancellationToken ct = default)
+    public async Task<Result<User>> GetByUsernameAsync(Username username, CancellationToken ct = default)
     {
         var user = await dbContext.Users.FirstOrDefaultAsync(u => u.Username == username, ct);
         return user is null

@@ -17,24 +17,14 @@
       "conduit.shared.application": {
         "type": "Project",
         "dependencies": {
-          "Conduit.Shared.Domain": "[1.0.0, )",
-          "ErrorOr": "[2.1.1, )"
+          "Conduit.Shared.Domain": "[1.0.0, )"
         }
       },
       "conduit.shared.contracts": {
         "type": "Project"
       },
       "conduit.shared.domain": {
-        "type": "Project",
-        "dependencies": {
-          "ErrorOr": "[2.1.1, )"
-        }
-      },
-      "ErrorOr": {
-        "type": "CentralTransitive",
-        "requested": "[2.1.1, )",
-        "resolved": "2.1.1",
-        "contentHash": "Y/AhvEZ5DjSi993Db1VrnYpK8YpM4o+tonF4f+AtXDzrIHYvbjWJD7fpip+ugSwW8kMw+XXEnMlJM7E0BKJBWA=="
+        "type": "Project"
       }
     }
   }

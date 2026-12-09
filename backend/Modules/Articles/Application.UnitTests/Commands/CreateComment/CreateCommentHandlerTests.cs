@@ -2,7 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Articles.Application.Commands.CreateComment;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.Commands.CreateComment;
@@ -15,7 +15,7 @@ public class CreateCommentHandlerTests
     private readonly FakeCommentNumberGenerator _commentNumbers = new();
     private readonly FakeProfileReader _profiles = new();
 
-    private Task<ErrorOr<CommentReadModel>> Comment(string slug, string? author = "bob", string body = "nice one") =>
+    private Task<Result<CommentReadModel>> Comment(string slug, string? author = "bob", string body = "nice one") =>
         new CreateCommentHandler(_articles, _comments, _unitOfWork, _commentNumbers, _profiles, new StubCurrentUserAccessor(author))
             .Handle(new CreateCommentCommand { Slug = slug, Body = body }, CancellationToken.None);
 
@@ -27,11 +27,10 @@ public class CreateCommentHandlerTests
 
         var result = await Comment("how-to-train-your-dragon");
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Id.ShouldBe(1);
-        result.Value.Body.ShouldBe("nice one");
-        result.Value.Author.Username.ShouldBe("bob");
-        result.Value.Author.Bio.ShouldBe("I comment");
+        result.ShouldSucceed().Id.ShouldBe(1);
+        result.ShouldSucceed().Body.ShouldBe("nice one");
+        result.ShouldSucceed().Author.Username.ShouldBe("bob");
+        result.ShouldSucceed().Author.Bio.ShouldBe("I comment");
         _unitOfWork.SaveCount.ShouldBe(1);
     }
 
@@ -45,9 +44,9 @@ public class CreateCommentHandlerTests
         var second = await Comment("how-to-train-your-dragon");
         var third = await Comment("another-dragon-story");
 
-        first.Value.Id.ShouldBe(1);
-        second.Value.Id.ShouldBe(2);
-        third.Value.Id.ShouldBe(3);
+        first.ShouldSucceed().Id.ShouldBe(1);
+        second.ShouldSucceed().Id.ShouldBe(2);
+        third.ShouldSucceed().Id.ShouldBe(3);
     }
 
     [Fact]
@@ -57,8 +56,8 @@ public class CreateCommentHandlerTests
 
         var result = await Comment("how-to-train-your-dragon");
 
-        result.Value.Author.ShouldBe(FakeProfileReader.Unknown);
-        result.Value.Author.Bio.ShouldBeNull();
+        result.ShouldSucceed().Author.ShouldBe(FakeProfileReader.Unknown);
+        result.ShouldSucceed().Author.Bio.ShouldBeNull();
     }
 
     [Fact]
@@ -68,8 +67,7 @@ public class CreateCommentHandlerTests
 
         var result = await Comment("how-to-train-your-dragon", body: "   ");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Validation);
+        result.ShouldFail().ShouldBeOfType<ValidationError>();
         _unitOfWork.SaveCount.ShouldBe(0);
     }
 
@@ -78,7 +76,7 @@ public class CreateCommentHandlerTests
     {
         var result = await Comment("no-such-article");
 
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+        result.ShouldFail().ShouldBeOfType<NotFoundError>();
     }
 
     [Fact]
@@ -88,6 +86,6 @@ public class CreateCommentHandlerTests
 
         var result = await Comment("how-to-train-your-dragon", author: null);
 
-        result.FirstError.Type.ShouldBe(ErrorType.Unauthorized);
+        result.ShouldFail().ShouldBeOfType<UnauthorizedError>();
     }
 }

@@ -6,7 +6,7 @@ namespace Conduit.Articles.Domain.UnitTests.ValueObjects;
 public class ArticleSlugTests
 {
     private static string SlugFor(string title) =>
-        ArticleSlug.FromTitle(ArticleTitle.Create(title).Value).Value;
+        ArticleSlug.FromTitle(ArticleTitle.Create(title).ShouldSucceed()).Value;
 
     [Fact]
     public void A_title_becomes_a_lower_case_hyphenated_slug()

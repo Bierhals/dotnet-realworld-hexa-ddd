@@ -1,5 +1,4 @@
 using Conduit.Shared.Domain;
-using Conduit.Shared.Domain.Results;
 using Conduit.Tags.Core.Domain.Events;
 using Conduit.Tags.Core.Domain.Rules;
 
@@ -31,7 +30,7 @@ public sealed class Tag : AggregateRoot<TagName>
 
     public Result<Success> Release()
     {
-        if (new TagMustBeReferenced(ReferenceCount).Check() is Failure<Success>(var error))
+        if (new TagMustBeReferenced(ReferenceCount).Check() is Failed<Success>(var error))
         {
             return error;
         }

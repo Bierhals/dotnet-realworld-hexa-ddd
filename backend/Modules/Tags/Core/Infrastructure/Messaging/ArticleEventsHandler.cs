@@ -3,9 +3,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Articles.Contracts.Events;
 using Conduit.Shared.Application.Cqrs;
+using Conduit.Shared.Domain;
 using Conduit.Tags.Core.Application.Commands.RemoveArticleTags;
 using Conduit.Tags.Core.Application.Commands.UpdateArticleTags;
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Wolverine.Attributes;
 using Wolverine.ErrorHandling;
@@ -72,12 +72,12 @@ public sealed class ArticleEventsHandler(
 
     // The Articles module validated the names already, so a failure here is not something the
     // sender can fix: throwing hands the message to Wolverine's retry and dead-letter handling.
-    private static void ThrowIfFailed(ErrorOr<Success> result)
+    private static void ThrowIfFailed(Result<Success> result)
     {
-        if (result.IsError)
+        if (result is Failed<Success>(var error))
         {
             throw new InvalidOperationException(
-                $"The tag catalog rejected the tags of an article: {result.FirstError.Description}");
+                $"The tag catalog rejected the tags of an article: {error.Description}");
         }
     }
 }

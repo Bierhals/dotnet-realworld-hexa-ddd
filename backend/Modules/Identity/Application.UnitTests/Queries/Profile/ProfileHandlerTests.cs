@@ -19,9 +19,8 @@ public class ProfileHandlerTests
 
         var result = await handler.Handle(query, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Username.ShouldBe("jake");
-        result.Value.Following.ShouldBeFalse();
+        result.ShouldSucceed().Username.ShouldBe("jake");
+        result.ShouldSucceed().Following.ShouldBeFalse();
     }
 
     [Fact]
@@ -36,7 +35,6 @@ public class ProfileHandlerTests
 
         var result = await handler.Handle(query, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Following.ShouldBeTrue();
+        result.ShouldSucceed().Following.ShouldBeTrue();
     }
 }

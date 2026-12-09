@@ -25,11 +25,10 @@ public class CurrentUserHandlerTests
 
         var result = await handler.Handle(new CurrentUserQuery(), CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Username.ShouldBe("jake");
-        result.Value.Email.ShouldBe("jake@jake.jake");
-        result.Value.Bio.ShouldBe("I work at statefarm");
-        result.Value.Token.ShouldBe($"token-for-{jakeId}");
+        result.ShouldSucceed().Username.ShouldBe("jake");
+        result.ShouldSucceed().Email.ShouldBe("jake@jake.jake");
+        result.ShouldSucceed().Bio.ShouldBe("I work at statefarm");
+        result.ShouldSucceed().Token.ShouldBe($"token-for-{jakeId}");
     }
 
     [Fact]

@@ -8,4 +8,8 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
+    <Compile Include="$(MSBuildThisFileDirectory)Testing/ResultAssertions.cs" Link="Testing/ResultAssertions.cs" />
+    <Using Include="Conduit.Testing" />
+  </ItemGroup>
 </Project>
