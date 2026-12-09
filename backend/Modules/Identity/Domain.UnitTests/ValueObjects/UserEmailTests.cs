@@ -11,8 +11,7 @@ public class UserEmailTests
     {
         var result = UserEmail.Create("jake@jake.jake");
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Value.ShouldBe("jake@jake.jake");
+        result.ShouldSucceed().Value.ShouldBe("jake@jake.jake");
     }
 
     [Fact]
@@ -20,7 +19,7 @@ public class UserEmailTests
     {
         var result = UserEmail.Create("  Jake@Jake.JAKE  ");
 
-        result.Value.Value.ShouldBe("jake@jake.jake");
+        result.ShouldSucceed().Value.ShouldBe("jake@jake.jake");
     }
 
     [Fact]
@@ -28,8 +27,7 @@ public class UserEmailTests
     {
         var result = UserEmail.Create("not-an-email");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.InvalidEmail");
+        result.ShouldFail().Code.ShouldBe("User.InvalidEmail");
     }
 
     [Fact]
@@ -38,15 +36,14 @@ public class UserEmailTests
         var localPart = new string('a', UserEmailLengthIsInRange.MaximumLength);
         var result = UserEmail.Create($"{localPart}@jake.jake");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.EmailTooLong");
+        result.ShouldFail().Code.ShouldBe("User.EmailTooLong");
     }
 
     [Fact]
     public void Email_addresses_with_the_same_normalized_value_are_equal()
     {
-        var first = UserEmail.Create("Jake@Jake.Jake").Value;
-        var second = UserEmail.Create("jake@jake.jake").Value;
+        var first = UserEmail.Create("Jake@Jake.Jake").ShouldSucceed();
+        var second = UserEmail.Create("jake@jake.jake").ShouldSucceed();
 
         first.ShouldBe(second);
     }

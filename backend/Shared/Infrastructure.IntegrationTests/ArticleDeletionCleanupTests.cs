@@ -161,7 +161,7 @@ public sealed class ArticleDeletionCleanupTests : IAsyncLifetime
                 CommentId.From(++_lastCommentNumber),
                 articleId,
                 Reader,
-                CommentBody.Create(body).Value,
+                CommentBody.Create(body).ShouldSucceed(),
                 DateTime.UtcNow));
             await scope.GetRequiredService<ArticlesUnitOfWork>().SaveChangesAsync(TestContext.Current.CancellationToken);
         });
@@ -180,7 +180,7 @@ public sealed class ArticleDeletionCleanupTests : IAsyncLifetime
             var context = scope.GetRequiredService<ArticlesDbContext>();
             var article = await context.Articles.SingleAsync(a => a.Id == articleId, TestContext.Current.CancellationToken);
 
-            article.Delete(Author).IsError.ShouldBeFalse();
+            article.Delete(Author).ShouldSucceed();
             articles.Remove(article);
 
             await scope.GetRequiredService<ArticlesUnitOfWork>().SaveChangesAsync(TestContext.Current.CancellationToken);

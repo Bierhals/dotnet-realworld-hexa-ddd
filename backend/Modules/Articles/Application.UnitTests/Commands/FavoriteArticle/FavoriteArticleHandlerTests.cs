@@ -4,7 +4,7 @@ using Conduit.Articles.Application.Commands.FavoriteArticle;
 using Conduit.Articles.Application.Commands.UnfavoriteArticle;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
 using Conduit.Articles.Domain;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.Commands.FavoriteArticle;
@@ -15,11 +15,11 @@ public class FavoriteArticleHandlerTests
     private readonly FakeArticleFavoritesRepository _favorites = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
 
-    private Task<ErrorOr<Success>> Favorite(string slug, string? user = "bob") =>
+    private Task<Result<Success>> Favorite(string slug, string? user = "bob") =>
         new FavoriteArticleHandler(_articles, _favorites, _unitOfWork, new StubCurrentUserAccessor(user))
             .Handle(new FavoriteArticleCommand { Slug = slug }, CancellationToken.None);
 
-    private Task<ErrorOr<Success>> Unfavorite(string slug, string? user = "bob") =>
+    private Task<Result<Success>> Unfavorite(string slug, string? user = "bob") =>
         new UnfavoriteArticleHandler(_articles, _favorites, _unitOfWork, new StubCurrentUserAccessor(user))
             .Handle(new UnfavoriteArticleCommand { Slug = slug }, CancellationToken.None);
 
@@ -30,7 +30,7 @@ public class FavoriteArticleHandlerTests
 
         var result = await Favorite("how-to-train-your-dragon");
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         _favorites.CountFor(article.Id).ShouldBe(1);
         _favorites.Favorites.ShouldHaveSingleItem().UserId.ShouldBe(TestUsers.UserId("bob"));
         _unitOfWork.SaveCount.ShouldBe(1);
@@ -67,7 +67,7 @@ public class FavoriteArticleHandlerTests
 
         var result = await Unfavorite("how-to-train-your-dragon");
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         _favorites.CountFor(article.Id).ShouldBe(0);
     }
 
@@ -91,7 +91,7 @@ public class FavoriteArticleHandlerTests
 
         var result = await Unfavorite("how-to-train-your-dragon");
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         _favorites.CountFor(article.Id).ShouldBe(0);
         _unitOfWork.SaveCount.ShouldBe(0);
     }
@@ -101,7 +101,7 @@ public class FavoriteArticleHandlerTests
     {
         var result = await Favorite("no-such-article");
 
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+        result.ShouldFail().ShouldBeOfType<NotFoundError>();
     }
 
     [Fact]
@@ -111,6 +111,6 @@ public class FavoriteArticleHandlerTests
 
         var result = await Favorite("how-to-train-your-dragon", user: null);
 
-        result.FirstError.Type.ShouldBe(ErrorType.Unauthorized);
+        result.ShouldFail().ShouldBeOfType<UnauthorizedError>();
     }
 }

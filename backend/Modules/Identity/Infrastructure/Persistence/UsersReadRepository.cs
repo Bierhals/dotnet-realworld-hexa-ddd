@@ -7,7 +7,7 @@ using Conduit.Identity.Application;
 using Conduit.Identity.Application.Queries.CurrentUser;
 using Conduit.Identity.Application.Queries.Profile;
 using Conduit.Identity.Domain.ValueObjects;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Microsoft.EntityFrameworkCore;
 using UserId = Conduit.Identity.Domain.UserId;
 
@@ -15,7 +15,7 @@ namespace Conduit.Identity.Infrastructure.Persistence;
 
 public sealed class UsersReadRepository(IdentityDbContext dbContext) : IUsersReadRepository
 {
-    public async Task<ErrorOr<User>> GetByIdAsync(Guid userId, CancellationToken ct = default)
+    public async Task<Result<User>> GetByIdAsync(Guid userId, CancellationToken ct = default)
     {
         var id = UserId.From(userId);
         var user = await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
@@ -34,7 +34,7 @@ public sealed class UsersReadRepository(IdentityDbContext dbContext) : IUsersRea
         };
     }
 
-    public async Task<ErrorOr<Profile>> GetProfileAsync(string username, Guid? viewerId, CancellationToken ct = default)
+    public async Task<Result<Profile>> GetProfileAsync(string username, Guid? viewerId, CancellationToken ct = default)
     {
         var usernameVo = Username.Rehydrate(username);
         var viewer = viewerId is { } value ? UserId.From(value) : (UserId?)null;

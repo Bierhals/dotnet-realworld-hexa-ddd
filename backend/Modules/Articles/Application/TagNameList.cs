@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Conduit.Articles.Domain.ValueObjects;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Application;
 
@@ -11,7 +11,7 @@ internal static class TagNameList
     /// Validates a caller-supplied list of tag names, dropping duplicates. The same tag listed
     /// twice is counted once, so the catalog's reference counts stay honest.
     /// </summary>
-    public static ErrorOr<List<TagName>> Create(IReadOnlyCollection<string>? tagNames)
+    public static Result<List<TagName>> Create(IReadOnlyCollection<string>? tagNames)
     {
         var result = new List<TagName>();
         if (tagNames is null)
@@ -21,15 +21,14 @@ internal static class TagNameList
 
         foreach (var tagName in tagNames)
         {
-            var name = TagName.Create(tagName);
-            if (name.IsError)
+            if (!TagName.Create(tagName).TryGetValue(out var name, out var error))
             {
-                return name.Errors;
+                return error;
             }
 
-            if (!result.Contains(name.Value))
+            if (!result.Contains(name))
             {
-                result.Add(name.Value);
+                result.Add(name);
             }
         }
 

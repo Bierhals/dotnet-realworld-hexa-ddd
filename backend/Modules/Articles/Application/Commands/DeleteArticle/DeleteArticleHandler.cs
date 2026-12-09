@@ -4,7 +4,7 @@ using Conduit.Articles.Domain;
 using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Application.Commands.DeleteArticle;
 
@@ -13,7 +13,7 @@ public sealed class DeleteArticleHandler(
     IUnitOfWork unitOfWork,
     ICurrentUserAccessor currentUserAccessor) : ICommandHandler<DeleteArticleCommand>
 {
-    public Task<ErrorOr<Success>> Handle(DeleteArticleCommand command, CancellationToken cancellationToken) =>
+    public Task<Result<Success>> Handle(DeleteArticleCommand command, CancellationToken cancellationToken) =>
         CurrentUser.Resolve(currentUserAccessor)
             .ThenAsync(async requester =>
             {
@@ -21,9 +21,9 @@ public sealed class DeleteArticleHandler(
                     ArticleSlug.Rehydrate(command.Slug),
                     cancellationToken);
 
-                return await article.ToErrorOr(Error.NotFound("Article.NotFound", "The article does not exist."))
-                    .Then(a => a.Delete(requester).Then(_ => a))
-                    .ThenDoAsync(async a =>
+                return await article.ToResult(Error.NotFound("Article.NotFound", "The article does not exist."))
+                    .Then(a => a.Delete(requester).Map(_ => a))
+                    .DoAsync(async a =>
                     {
                         // The article's comments and favorites are removed by the handlers of its
                         // ArticleDeletedDomainEvent - see DomainEventHandlers/ArticleDeleted.

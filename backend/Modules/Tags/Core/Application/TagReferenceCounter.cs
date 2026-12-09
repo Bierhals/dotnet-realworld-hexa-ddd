@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Conduit.Shared.Domain;
 using Conduit.Tags.Core.Domain;
-using ErrorOr;
 
 namespace Conduit.Tags.Core.Application;
 
@@ -14,7 +14,7 @@ namespace Conduit.Tags.Core.Application;
 /// </summary>
 public sealed class TagReferenceCounter(ITagsRepository tagsRepository)
 {
-    public async Task<ErrorOr<Success>> ApplyAsync(TagUsageChange change, CancellationToken cancellationToken)
+    public async Task<Result<Success>> ApplyAsync(TagUsageChange change, CancellationToken cancellationToken)
     {
         var knownTags = await tagsRepository.GetByNamesAsync(
             [.. change.Added, .. change.Removed],
@@ -41,10 +41,9 @@ public sealed class TagReferenceCounter(ITagsRepository tagsRepository)
                 continue;
             }
 
-            var release = tag.Release();
-            if (release.IsError)
+            if (tag.Release() is Failed<Success>(var error))
             {
-                return release.Errors;
+                return error;
             }
 
             if (tag.IsUnreferenced)
@@ -60,18 +59,17 @@ public sealed class TagReferenceCounter(ITagsRepository tagsRepository)
     /// Turns the names an article carries into tag names, or reports the first one that is not
     /// usable.
     /// </summary>
-    public static ErrorOr<List<TagName>> ParseNames(IEnumerable<string> tagNames)
+    public static Result<List<TagName>> ParseNames(IEnumerable<string> tagNames)
     {
         var names = new List<TagName>();
         foreach (var tagName in tagNames)
         {
-            var name = TagName.Create(tagName);
-            if (name.IsError)
+            if (!TagName.Create(tagName).TryGetValue(out var name, out var error))
             {
-                return name.Errors;
+                return error;
             }
 
-            names.Add(name.Value);
+            names.Add(name);
         }
 
         return names;

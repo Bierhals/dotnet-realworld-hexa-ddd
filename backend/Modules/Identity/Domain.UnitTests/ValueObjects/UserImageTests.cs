@@ -11,8 +11,7 @@ public class UserImageTests
     {
         var result = UserImage.Create("https://example.com/avatar.png");
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Value.ShouldBe("https://example.com/avatar.png");
+        result.ShouldSucceed().Value.ShouldBe("https://example.com/avatar.png");
     }
 
     [Fact]
@@ -20,7 +19,7 @@ public class UserImageTests
     {
         var result = UserImage.Create("  https://example.com/avatar.png  ");
 
-        result.Value.Value.ShouldBe("https://example.com/avatar.png");
+        result.ShouldSucceed().Value.ShouldBe("https://example.com/avatar.png");
     }
 
     [Fact]
@@ -28,8 +27,7 @@ public class UserImageTests
     {
         var result = UserImage.Create("/avatar.png");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("UserImage.InvalidImage");
+        result.ShouldFail().Code.ShouldBe("UserImage.InvalidImage");
     }
 
     [Fact]
@@ -38,7 +36,6 @@ public class UserImageTests
         var path = new string('a', UserImageUrlLengthIsInRange.MaximumLength);
         var result = UserImage.Create($"https://example.com/{path}");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("UserImage.UrlTooLong");
+        result.ShouldFail().Code.ShouldBe("UserImage.UrlTooLong");
     }
 }

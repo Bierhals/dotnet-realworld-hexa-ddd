@@ -2,7 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Articles.Application.Queries.ArticleFeed;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.Queries.ArticleFeed;
@@ -12,7 +12,7 @@ public class ArticleFeedHandlerTests
     private readonly FakeArticlesReadRepository _articles = new();
     private readonly FakeProfileReader _profiles = new();
 
-    private Task<ErrorOr<ArticleListReadModel>> Feed(string? reader = "bob", int limit = 20) =>
+    private Task<Result<ArticleListReadModel>> Feed(string? reader = "bob", int limit = 20) =>
         new ArticleFeedHandler(_articles, _profiles, new StubCurrentUserAccessor(reader))
             .Handle(new ArticleFeedQuery { Limit = limit, Offset = 0 }, CancellationToken.None);
 
@@ -27,8 +27,7 @@ public class ArticleFeedHandlerTests
 
         var result = await Feed();
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Articles.ShouldHaveSingleItem().Slug.ShouldBe("by-alice");
+        result.ShouldSucceed().Articles.ShouldHaveSingleItem().Slug.ShouldBe("by-alice");
     }
 
     [Fact]
@@ -39,9 +38,8 @@ public class ArticleFeedHandlerTests
 
         var result = await Feed();
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Articles.ShouldBeEmpty();
-        result.Value.ArticlesCount.ShouldBe(0);
+        result.ShouldSucceed().Articles.ShouldBeEmpty();
+        result.ShouldSucceed().ArticlesCount.ShouldBe(0);
     }
 
     [Fact]
@@ -49,7 +47,6 @@ public class ArticleFeedHandlerTests
     {
         var result = await Feed(reader: null);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Unauthorized);
+        result.ShouldFail().ShouldBeOfType<UnauthorizedError>();
     }
 }

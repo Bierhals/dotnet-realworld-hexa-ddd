@@ -3,7 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Identity.Domain.ValueObjects;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Identity.Domain.UnitTests.TestDoubles;
 
@@ -13,22 +13,22 @@ internal sealed class FakeUsersRepository : IUsersRepository
 
     public void Add(User user) => _users.Add(user);
 
-    public Task<ErrorOr<User>> GetByIdAsync(UserId id, CancellationToken ct = default)
+    public Task<Result<User>> GetByIdAsync(UserId id, CancellationToken ct = default)
     {
         var user = _users.SingleOrDefault(u => u.Id == id);
-        return Task.FromResult<ErrorOr<User>>(user is null ? Error.NotFound("User.NotFound") : user);
+        return Task.FromResult<Result<User>>(user is null ? Error.NotFound("User.NotFound", "No user was found.") : user);
     }
 
-    public Task<ErrorOr<User>> GetByEmailAsync(UserEmail email, CancellationToken ct = default)
+    public Task<Result<User>> GetByEmailAsync(UserEmail email, CancellationToken ct = default)
     {
         var user = _users.SingleOrDefault(u => u.Email == email);
-        return Task.FromResult<ErrorOr<User>>(user is null ? Error.NotFound("User.NotFound") : user);
+        return Task.FromResult<Result<User>>(user is null ? Error.NotFound("User.NotFound", "No user was found.") : user);
     }
 
-    public Task<ErrorOr<User>> GetByUsernameAsync(Username username, CancellationToken ct = default)
+    public Task<Result<User>> GetByUsernameAsync(Username username, CancellationToken ct = default)
     {
         var user = _users.SingleOrDefault(u => u.Username == username);
-        return Task.FromResult<ErrorOr<User>>(user is null ? Error.NotFound("User.NotFound") : user);
+        return Task.FromResult<Result<User>>(user is null ? Error.NotFound("User.NotFound", "No user was found.") : user);
     }
 
     public Task AddAsync(User user, CancellationToken ct = default)

@@ -1,7 +1,6 @@
 using System.Net.Mail;
 using Conduit.Identity.Domain.ValueObjects;
 using Conduit.Shared.Domain;
-using ErrorOr;
 
 namespace Conduit.Identity.Domain.Rules;
 
@@ -16,7 +15,7 @@ public sealed class NewUsernameMustBeDifferent : IBusinessRule
         _currentUsername = currentUsername;
     }
 
-    public ErrorOr<Success> Check()
+    public Result<Success> Check()
     {
         return _newUsername == _currentUsername
             ? Error.Validation("User.UsernameNotChanged", "The new username must be different from the current username.")

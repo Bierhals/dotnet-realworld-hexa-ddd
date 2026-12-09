@@ -4,7 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Application.Queries.ArticleList;
 
@@ -15,7 +15,7 @@ public sealed class ArticleListHandler(
 {
     private static readonly ArticleListReadModel Empty = new([], 0);
 
-    public async Task<ErrorOr<ArticleListReadModel>> Handle(ArticleListQuery query, CancellationToken cancellationToken)
+    public async Task<Result<ArticleListReadModel>> Handle(ArticleListQuery query, CancellationToken cancellationToken)
     {
         var viewerId = currentUserAccessor.GetCurrentUserId();
 
@@ -24,25 +24,21 @@ public sealed class ArticleListHandler(
         Guid? authorId = null;
         if (!string.IsNullOrWhiteSpace(query.Author))
         {
-            var author = await FindUserIdAsync(query.Author, cancellationToken);
-            if (author.IsError)
+            authorId = await profileReader.FindUserIdAsync(query.Author, cancellationToken);
+            if (authorId is null)
             {
-                return EmptyWhenNotFound(author.Errors);
+                return Empty;
             }
-
-            authorId = author.Value;
         }
 
         Guid? favoritedById = null;
         if (!string.IsNullOrWhiteSpace(query.FavoritedBy))
         {
-            var favoritedBy = await FindUserIdAsync(query.FavoritedBy, cancellationToken);
-            if (favoritedBy.IsError)
+            favoritedById = await profileReader.FindUserIdAsync(query.FavoritedBy, cancellationToken);
+            if (favoritedById is null)
             {
-                return EmptyWhenNotFound(favoritedBy.Errors);
+                return Empty;
             }
-
-            favoritedById = favoritedBy.Value;
         }
 
         var filter = new ArticleListFilter
@@ -64,12 +60,4 @@ public sealed class ArticleListHandler(
 
         return new ArticleListReadModel(articles, page.TotalCount);
     }
-
-    private async Task<ErrorOr<Guid>> FindUserIdAsync(string username, CancellationToken cancellationToken) =>
-        await profileReader.FindUserIdAsync(username, cancellationToken) is { } userId
-            ? userId
-            : Error.NotFound("User.NotFound", $"No user is named '{username}'.");
-
-    private static ErrorOr<ArticleListReadModel> EmptyWhenNotFound(List<Error> errors) =>
-        errors is [{ Type: ErrorType.NotFound }] ? Empty : errors;
 }

@@ -1,7 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Identity.Domain.ValueObjects;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Identity.Domain.Services;
 
@@ -10,7 +10,7 @@ public sealed class UniqueUserEmailValidator
     private readonly IUsersRepository _usersRepository;
     public UniqueUserEmailValidator(IUsersRepository users) => _usersRepository = users;
 
-    public async Task<ErrorOr<Success>> IsUniqueAsync(UserEmail email, UserId? excludingUserId = null, CancellationToken ct = default)
+    public async Task<Result<Success>> IsUniqueAsync(UserEmail email, UserId? excludingUserId = null, CancellationToken ct = default)
     {
         var emailExists = excludingUserId is null
             ? await _usersRepository.ExistsByEmailAsync(email, ct)

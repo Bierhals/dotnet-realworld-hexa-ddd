@@ -1,14 +1,14 @@
 using System.Linq;
+using Conduit.Shared.Domain;
 using Conduit.Tags.Core.Domain;
 using Conduit.Tags.Core.Domain.Events;
-using ErrorOr;
 using Shouldly;
 
 namespace Conduit.Tags.Core.UnitTests.Domain;
 
 public class TagTests
 {
-    private static Tag ATag(string name = "dragons") => Tag.Create(TagName.Create(name).Value);
+    private static Tag ATag(string name = "dragons") => Tag.Create(TagName.Create(name).ShouldSucceed());
 
     [Fact]
     public void A_tag_that_enters_the_catalog_is_not_referenced_by_anything_yet()
@@ -42,7 +42,7 @@ public class TagTests
 
         var result = tag.Release();
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         tag.ReferenceCount.ShouldBe(1);
         tag.IsUnreferenced.ShouldBeFalse();
         tag.DomainEvents.ShouldBeEmpty();
@@ -57,7 +57,7 @@ public class TagTests
 
         var result = tag.Release();
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         tag.IsUnreferenced.ShouldBeTrue();
         tag.DomainEvents.OfType<TagRemovedFromCatalogDomainEvent>().Single().TagName.ShouldBe("dragons");
     }
@@ -69,8 +69,7 @@ public class TagTests
 
         var result = tag.Release();
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Validation);
+        result.ShouldFail().ShouldBeOfType<ValidationError>();
         tag.ReferenceCount.ShouldBe(0);
     }
 }

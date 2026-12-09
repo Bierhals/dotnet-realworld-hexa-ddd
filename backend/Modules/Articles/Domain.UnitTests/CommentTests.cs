@@ -3,7 +3,7 @@ using System.Linq;
 using Conduit.Articles.Domain;
 using Conduit.Articles.Domain.Events;
 using Conduit.Articles.Domain.ValueObjects;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Domain.UnitTests;
@@ -20,7 +20,7 @@ public class CommentTests
             CommentId.From(number),
             Article,
             User(author),
-            CommentBody.Create("nice one").Value,
+            CommentBody.Create("nice one").ShouldSucceed(),
             PostedAt);
 
     [Fact]
@@ -50,8 +50,8 @@ public class CommentTests
     {
         var comment = AComment("bob");
 
-        comment.EnsureCanBeDeletedBy(User("alice")).FirstError.Type.ShouldBe(ErrorType.Forbidden);
-        comment.EnsureCanBeDeletedBy(User("bob")).IsError.ShouldBeFalse();
+        comment.EnsureCanBeDeletedBy(User("alice")).ShouldFail().ShouldBeOfType<ForbiddenError>();
+        comment.EnsureCanBeDeletedBy(User("bob")).ShouldSucceed();
     }
 
     [Fact]

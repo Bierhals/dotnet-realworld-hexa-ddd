@@ -15,8 +15,7 @@ public class TagCatalogHandlerTests
 
         var result = await handler.Handle(new TagCatalogQuery(), CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
-        result.Value.ShouldBe(["baby", "dragons", "training"]);
+        result.ShouldSucceed().ShouldBe(["baby", "dragons", "training"]);
     }
 
     [Fact]
@@ -26,7 +25,6 @@ public class TagCatalogHandlerTests
 
         var result = await handler.Handle(new TagCatalogQuery(), CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
-        result.Value.ShouldBeEmpty();
+        result.ShouldSucceed().ShouldBeEmpty();
     }
 }

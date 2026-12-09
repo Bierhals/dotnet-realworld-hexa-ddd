@@ -4,7 +4,7 @@ using Conduit.Articles.Domain;
 using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Application.Commands.FavoriteArticle;
 
@@ -14,7 +14,7 @@ public sealed class FavoriteArticleHandler(
     IUnitOfWork unitOfWork,
     ICurrentUserAccessor currentUserAccessor) : ICommandHandler<FavoriteArticleCommand>
 {
-    public Task<ErrorOr<Success>> Handle(FavoriteArticleCommand command, CancellationToken cancellationToken) =>
+    public Task<Result<Success>> Handle(FavoriteArticleCommand command, CancellationToken cancellationToken) =>
         CurrentUser.Resolve(currentUserAccessor)
             .ThenAsync(async user =>
             {
@@ -22,8 +22,8 @@ public sealed class FavoriteArticleHandler(
                     ArticleSlug.Rehydrate(command.Slug),
                     cancellationToken);
 
-                return await articleId.ToErrorOr(Error.NotFound("Article.NotFound", "The article does not exist."))
-                    .ThenDoAsync(async id =>
+                return await articleId.ToResult(Error.NotFound("Article.NotFound", "The article does not exist."))
+                    .DoAsync(async id =>
                     {
                         // Favoriting an article that is already favorited must not count twice.
                         var existing = await favoritesRepository.GetAsync(id, user, cancellationToken);

@@ -4,7 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Articles.Application.Queries.CommentList;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.Queries.CommentList;
@@ -14,7 +14,7 @@ public class CommentListHandlerTests
     private readonly FakeArticlesReadRepository _articles = new();
     private readonly FakeProfileReader _profiles = new();
 
-    private Task<ErrorOr<IReadOnlyCollection<CommentReadModel>>> Comments(string slug, string? viewer = null) =>
+    private Task<Result<IReadOnlyCollection<CommentReadModel>>> Comments(string slug, string? viewer = null) =>
         new CommentListHandler(_articles, _profiles, new StubCurrentUserAccessor(viewer))
             .Handle(new CommentListQuery { Slug = slug }, CancellationToken.None);
 
@@ -29,9 +29,8 @@ public class CommentListHandlerTests
 
         var result = await Comments("how-to-train-your-dragon");
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Count.ShouldBe(2);
-        result.Value.First().Author.Bio.ShouldBe("I comment");
+        result.ShouldSucceed().Count.ShouldBe(2);
+        result.ShouldSucceed().First().Author.Bio.ShouldBe("I comment");
     }
 
     [Fact]
@@ -41,8 +40,7 @@ public class CommentListHandlerTests
 
         var result = await Comments("how-to-train-your-dragon");
 
-        result.IsError.ShouldBeFalse();
-        result.Value.ShouldBeEmpty();
+        result.ShouldSucceed().ShouldBeEmpty();
     }
 
     [Fact]
@@ -50,8 +48,7 @@ public class CommentListHandlerTests
     {
         var result = await Comments("no-such-article");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+        result.ShouldFail().ShouldBeOfType<NotFoundError>();
     }
 
     [Fact]
@@ -64,6 +61,6 @@ public class CommentListHandlerTests
 
         var result = await Comments("how-to-train-your-dragon", viewer: "carol");
 
-        result.Value.ShouldHaveSingleItem().Author.Following.ShouldBeTrue();
+        result.ShouldSucceed().ShouldHaveSingleItem().Author.Following.ShouldBeTrue();
     }
 }
