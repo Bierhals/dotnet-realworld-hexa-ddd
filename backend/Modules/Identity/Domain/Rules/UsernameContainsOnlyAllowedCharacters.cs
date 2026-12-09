@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Conduit.Shared.Domain;
-using ErrorOr;
 
 namespace Conduit.Identity.Domain.Rules;
 
@@ -9,7 +8,7 @@ public sealed partial class UsernameContainsOnlyAllowedCharacters : IBusinessRul
     private readonly string _username;
     public UsernameContainsOnlyAllowedCharacters(string username) => _username = username;
 
-    public ErrorOr<Success> Check()
+    public Result<Success> Check()
     {
         var containsOnlyAllowedCharacters = AllowedUsernameCharactersRegEx().IsMatch(_username);
 

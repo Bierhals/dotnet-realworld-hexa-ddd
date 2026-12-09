@@ -5,7 +5,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="ErrorOr" />
   </ItemGroup>
 
   <ItemGroup>

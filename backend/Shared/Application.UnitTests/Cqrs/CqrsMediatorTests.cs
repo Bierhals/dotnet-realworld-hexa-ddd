@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Moq;
 using Shouldly;
 
@@ -36,8 +36,7 @@ public class CqrsMediatorTests
         var result = await _sut.Send(command, cts.Token);
 
         // Assert
-        result.IsError.ShouldBeFalse();
-        result.Value.ShouldBe(Result.Success);
+        result.ShouldSucceed();
         handlerMock.Verify(h => h.Handle(command, cts.Token), Times.Once);
     }
 
@@ -59,8 +58,7 @@ public class CqrsMediatorTests
         var result = await _sut.Send(command, CancellationToken.None);
 
         // Assert
-        result.IsError.ShouldBeTrue();
-        result.FirstError.ShouldBe(expectedError);
+        result.ShouldFail().ShouldBe(expectedError);
     }
 
     [Fact]
@@ -92,8 +90,7 @@ public class CqrsMediatorTests
         var result = await _sut.Send(command, CancellationToken.None);
 
         // Assert
-        result.IsError.ShouldBeFalse();
-        result.Value.ShouldBe(expectedValue);
+        result.ShouldSucceed().ShouldBe(expectedValue);
         handlerMock.Verify(h => h.Handle(command, It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -114,8 +111,7 @@ public class CqrsMediatorTests
         var result = await _sut.Send(new TestCommandWithResponse(), CancellationToken.None);
 
         // Assert
-        result.IsError.ShouldBeTrue();
-        result.FirstError.ShouldBe(expectedError);
+        result.ShouldFail().ShouldBe(expectedError);
     }
 
     [Fact]
@@ -147,8 +143,7 @@ public class CqrsMediatorTests
         var result = await _sut.Send(query, cts.Token);
 
         // Assert
-        result.IsError.ShouldBeFalse();
-        result.Value.ShouldBe("result:active");
+        result.ShouldSucceed().ShouldBe("result:active");
         handlerMock.Verify(h => h.Handle(query, cts.Token), Times.Once);
     }
 
@@ -169,8 +164,7 @@ public class CqrsMediatorTests
         var result = await _sut.Send(new TestQuery(), CancellationToken.None);
 
         // Assert
-        result.IsError.ShouldBeTrue();
-        result.FirstError.ShouldBe(expectedError);
+        result.ShouldFail().ShouldBe(expectedError);
     }
 
     [Fact]

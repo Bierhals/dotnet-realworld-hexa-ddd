@@ -1,8 +1,8 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Shared.Application.Cqrs;
+using Conduit.Shared.Domain;
 using Conduit.Tags.Core.Domain;
-using ErrorOr;
 
 namespace Conduit.Tags.Core.Application.Commands.UpdateArticleTags;
 
@@ -11,12 +11,11 @@ public sealed class UpdateArticleTagsHandler(
     TagReferenceCounter tagReferenceCounter,
     IUnitOfWork unitOfWork) : ICommandHandler<UpdateArticleTagsCommand>
 {
-    public async Task<ErrorOr<Success>> Handle(UpdateArticleTagsCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Success>> Handle(UpdateArticleTagsCommand command, CancellationToken cancellationToken)
     {
-        var names = TagReferenceCounter.ParseNames(command.TagNames);
-        if (names.IsError)
+        if (!TagReferenceCounter.ParseNames(command.TagNames).TryGetValue(out var names, out var error))
         {
-            return names.Errors;
+            return error;
         }
 
         var usage = await usageRepository.GetAsync(command.ArticleId, cancellationToken);
@@ -27,15 +26,14 @@ public sealed class UpdateArticleTagsHandler(
         }
 
         // Nothing to do for a state that is not newer than the one already known.
-        if (usage.Update(command.Revision, names.Value) is not { } change)
+        if (usage.Update(command.Revision, names) is not { } change)
         {
             return Result.Success;
         }
 
-        var applied = await tagReferenceCounter.ApplyAsync(change, cancellationToken);
-        if (applied.IsError)
+        if (!(await tagReferenceCounter.ApplyAsync(change, cancellationToken)).TryGetValue(out _, out error))
         {
-            return applied.Errors;
+            return error;
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

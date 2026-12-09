@@ -22,7 +22,7 @@ public class UpdateUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         user.Bio.ShouldBe("I work at statefarm");
         user.Username.Value.ShouldBe("jake");
         user.Email.Value.ShouldBe("jake@jake.jake");
@@ -40,7 +40,7 @@ public class UpdateUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         user.Username.Value.ShouldBe("jakey");
     }
 
@@ -57,8 +57,7 @@ public class UpdateUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.NotUniqueUsername");
+        result.ShouldFail().Code.ShouldBe("User.NotUniqueUsername");
         user.Username.Value.ShouldBe("jake");
     }
 
@@ -75,8 +74,7 @@ public class UpdateUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.NotUniqueEmail");
+        result.ShouldFail().Code.ShouldBe("User.NotUniqueEmail");
         user.Email.Value.ShouldBe("jake@jake.jake");
     }
 
@@ -91,7 +89,7 @@ public class UpdateUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         user.PasswordHash.ShouldBe("hashed:new-password");
     }
 
@@ -99,7 +97,7 @@ public class UpdateUserHandlerTests
     public async Task Setting_the_image_to_null_clears_the_previous_image()
     {
         var user = RegisterUser(email: "jake@jake.jake", username: "jake", password: "hashed-password");
-        user.ChangeImage(UserImage.Create("https://example.com/avatar.png").Value);
+        user.ChangeImage(UserImage.Create("https://example.com/avatar.png").ShouldSucceed());
         var usersRepository = new FakeUsersRepository();
         usersRepository.Add(user);
         var handler = CreateHandler(usersRepository, currentUsername: "jake");
@@ -107,7 +105,7 @@ public class UpdateUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         user.Image.ShouldBeNull();
     }
 
@@ -122,7 +120,7 @@ public class UpdateUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeTrue();
+        result.ShouldFail();
         user.Image.ShouldBeNull();
     }
 
@@ -137,7 +135,7 @@ public class UpdateUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         user.Username.Value.ShouldBe("jake");
         user.Email.Value.ShouldBe("jake@jake.jake");
         user.PasswordHash.ShouldBe("hashed-password");
@@ -149,5 +147,5 @@ public class UpdateUserHandlerTests
         new(StubCurrentUserAccessor.SignedInAs(usersRepository, currentUsername), new FakeUnitOfWork(), usersRepository, new(usersRepository), new(usersRepository), new FakePasswordHasher());
 
     private static User RegisterUser(string email, string username, string password) =>
-        User.RegisterNewUser(UserEmail.Create(email).Value, Username.Create(username).Value, password);
+        User.RegisterNewUser(UserEmail.Create(email).ShouldSucceed(), Username.Create(username).ShouldSucceed(), password);
 }

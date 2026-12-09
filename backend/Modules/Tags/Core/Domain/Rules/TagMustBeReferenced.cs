@@ -1,12 +1,11 @@
 using Conduit.Shared.Domain;
-using ErrorOr;
 
 namespace Conduit.Tags.Core.Domain.Rules;
 
-public sealed class TagMustBeReferenced(int referenceCount) : IBusinessRule
+public sealed class TagMustBeReferenced(int referenceCount)
 {
-    public ErrorOr<Success> Check() =>
+    public Result<Success> Check() =>
         referenceCount > 0
-            ? Result.Success
-            : Error.Validation("Tag.NotReferenced", "A tag that is not referenced by anything cannot be released.");
+            ? new Success()
+            : new ValidationError("Tag.NotReferenced", "A tag that is not referenced by anything cannot be released.");
 }

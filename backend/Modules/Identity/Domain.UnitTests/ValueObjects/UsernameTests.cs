@@ -11,8 +11,7 @@ public class UsernameTests
     {
         var result = Username.Create("jake_99.the-hacker");
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Value.ShouldBe("jake_99.the-hacker");
+        result.ShouldSucceed().Value.ShouldBe("jake_99.the-hacker");
     }
 
     [Fact]
@@ -20,7 +19,7 @@ public class UsernameTests
     {
         var result = Username.Create("  jake  ");
 
-        result.Value.Value.ShouldBe("jake");
+        result.ShouldSucceed().Value.ShouldBe("jake");
     }
 
     [Fact]
@@ -28,8 +27,7 @@ public class UsernameTests
     {
         var result = Username.Create("jake the hacker");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.InvalidUsername");
+        result.ShouldFail().Code.ShouldBe("User.InvalidUsername");
     }
 
     [Fact]
@@ -37,8 +35,7 @@ public class UsernameTests
     {
         var result = Username.Create("   ");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.InvalidUsername");
+        result.ShouldFail().Code.ShouldBe("User.InvalidUsername");
     }
 
     [Fact]
@@ -46,15 +43,14 @@ public class UsernameTests
     {
         var result = Username.Create(new string('a', UsernameLengthIsInRange.MaximumLength + 1));
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.UsernameTooLong");
+        result.ShouldFail().Code.ShouldBe("User.UsernameTooLong");
     }
 
     [Fact]
     public void Usernames_with_the_same_value_are_equal()
     {
-        var first = Username.Create("jake").Value;
-        var second = Username.Create("jake").Value;
+        var first = Username.Create("jake").ShouldSucceed();
+        var second = Username.Create("jake").ShouldSucceed();
 
         first.ShouldBe(second);
     }

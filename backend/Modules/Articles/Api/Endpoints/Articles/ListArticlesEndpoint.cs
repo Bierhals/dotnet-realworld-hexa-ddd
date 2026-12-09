@@ -4,9 +4,9 @@ using System.Threading.Tasks;
 using Conduit.Articles.Api.Endpoints.Articles.Dtos;
 using Conduit.Articles.Application.Queries.ArticleList;
 using Conduit.Shared.Application.Cqrs;
+using Conduit.Shared.Domain;
 using Conduit.Shared.Infrastructure.ApiEndpoints;
 using Conduit.Shared.Infrastructure.ErrorHandling;
-using ErrorOr;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -46,7 +46,7 @@ internal sealed class ListArticlesEndpoint : IEndpoint
         };
 
         return mediator.Send(query, cancellationToken)
-            .Then(ArticleEnvelopeFactory.Create)
+            .Map(ArticleEnvelopeFactory.Create)
             .ToOkResult();
     }
 }

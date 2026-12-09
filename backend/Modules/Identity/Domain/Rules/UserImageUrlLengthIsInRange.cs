@@ -1,5 +1,4 @@
 using Conduit.Shared.Domain;
-using ErrorOr;
 
 namespace Conduit.Identity.Domain.Rules;
 
@@ -7,7 +6,7 @@ public sealed class UserImageUrlLengthIsInRange(string url) : IBusinessRule
 {
     public const int MaximumLength = 2048;
 
-    public ErrorOr<Success> Check()
+    public Result<Success> Check()
     {
         if (string.IsNullOrWhiteSpace(url))
         {

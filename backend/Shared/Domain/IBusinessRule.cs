@@ -1,8 +1,8 @@
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Shared.Domain;
 
 public interface IBusinessRule
 {
-    public ErrorOr<Success> Check();
+    public Result<Success> Check();
 }

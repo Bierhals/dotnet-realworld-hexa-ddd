@@ -2,13 +2,13 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Tags.Core.Application.Queries.TagCatalog;
 
 public sealed class TagCatalogHandler(ITagsReadRepository tagsReadRepository)
     : IQueryHandler<TagCatalogQuery, IReadOnlyCollection<string>>
 {
-    public async Task<ErrorOr<IReadOnlyCollection<string>>> Handle(TagCatalogQuery query, CancellationToken cancellationToken) =>
-        ErrorOrFactory.From(await tagsReadRepository.GetTagNamesAsync(cancellationToken));
+    public async Task<Result<IReadOnlyCollection<string>>> Handle(TagCatalogQuery query, CancellationToken cancellationToken) =>
+        new Succeeded<IReadOnlyCollection<string>>(await tagsReadRepository.GetTagNamesAsync(cancellationToken));
 }

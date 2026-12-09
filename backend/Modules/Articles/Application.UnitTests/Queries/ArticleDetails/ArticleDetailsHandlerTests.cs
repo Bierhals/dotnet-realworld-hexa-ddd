@@ -2,7 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Articles.Application.Queries.ArticleDetails;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.Queries.ArticleDetails;
@@ -12,7 +12,7 @@ public class ArticleDetailsHandlerTests
     private readonly FakeArticlesReadRepository _articles = new();
     private readonly FakeProfileReader _profiles = new();
 
-    private Task<ErrorOr<ArticleReadModel>> Details(string slug, string? viewer = null) =>
+    private Task<Result<ArticleReadModel>> Details(string slug, string? viewer = null) =>
         new ArticleDetailsHandler(_articles, _profiles, new StubCurrentUserAccessor(viewer))
             .Handle(new ArticleDetailsQuery { Slug = slug }, CancellationToken.None);
 
@@ -24,12 +24,11 @@ public class ArticleDetailsHandlerTests
 
         var result = await Details("how-to-train-your-dragon");
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Slug.ShouldBe("how-to-train-your-dragon");
-        result.Value.TagList.ShouldHaveSingleItem().ShouldBe("dragons");
-        result.Value.Author.Username.ShouldBe("alice");
-        result.Value.Author.Bio.ShouldBe("I write");
-        result.Value.Author.Image.ShouldBe("alice.png");
+        result.ShouldSucceed().Slug.ShouldBe("how-to-train-your-dragon");
+        result.ShouldSucceed().TagList.ShouldHaveSingleItem().ShouldBe("dragons");
+        result.ShouldSucceed().Author.Username.ShouldBe("alice");
+        result.ShouldSucceed().Author.Bio.ShouldBe("I write");
+        result.ShouldSucceed().Author.Image.ShouldBe("alice.png");
     }
 
     [Fact]
@@ -39,10 +38,9 @@ public class ArticleDetailsHandlerTests
 
         var result = await Details("how-to-train-your-dragon");
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Author.ShouldBe(FakeProfileReader.Unknown);
-        result.Value.Author.Bio.ShouldBeNull();
-        result.Value.Author.Following.ShouldBeFalse();
+        result.ShouldSucceed().Author.ShouldBe(FakeProfileReader.Unknown);
+        result.ShouldSucceed().Author.Bio.ShouldBeNull();
+        result.ShouldSucceed().Author.Following.ShouldBeFalse();
     }
 
     [Fact]
@@ -51,9 +49,9 @@ public class ArticleDetailsHandlerTests
         _articles.Seed("how-to-train-your-dragon", "alice", favoritedBy: ["bob"]);
         _profiles.Seed("alice");
 
-        (await Details("how-to-train-your-dragon", viewer: "bob")).Value.Favorited.ShouldBeTrue();
-        (await Details("how-to-train-your-dragon", viewer: "carol")).Value.Favorited.ShouldBeFalse();
-        (await Details("how-to-train-your-dragon")).Value.FavoritesCount.ShouldBe(1);
+        (await Details("how-to-train-your-dragon", viewer: "bob")).ShouldSucceed().Favorited.ShouldBeTrue();
+        (await Details("how-to-train-your-dragon", viewer: "carol")).ShouldSucceed().Favorited.ShouldBeFalse();
+        (await Details("how-to-train-your-dragon")).ShouldSucceed().FavoritesCount.ShouldBe(1);
     }
 
     [Fact]
@@ -63,8 +61,8 @@ public class ArticleDetailsHandlerTests
         _profiles.Seed("alice");
         _profiles.Follows("bob", "alice");
 
-        (await Details("how-to-train-your-dragon", viewer: "bob")).Value.Author.Following.ShouldBeTrue();
-        (await Details("how-to-train-your-dragon", viewer: "carol")).Value.Author.Following.ShouldBeFalse();
+        (await Details("how-to-train-your-dragon", viewer: "bob")).ShouldSucceed().Author.Following.ShouldBeTrue();
+        (await Details("how-to-train-your-dragon", viewer: "carol")).ShouldSucceed().Author.Following.ShouldBeFalse();
     }
 
     [Fact]
@@ -72,7 +70,6 @@ public class ArticleDetailsHandlerTests
     {
         var result = await Details("no-such-article");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+        result.ShouldFail().ShouldBeOfType<NotFoundError>();
     }
 }

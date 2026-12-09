@@ -1,5 +1,5 @@
 using Conduit.Articles.Domain.Rules;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Domain.ValueObjects;
 
@@ -14,13 +14,13 @@ public sealed record TagName
 
     private TagName(string value) => Value = value;
 
-    public static ErrorOr<TagName> Create(string value)
+    public static Result<TagName> Create(string value)
     {
         var sanitizedValue = value?.Trim() ?? string.Empty;
 
         var check = new TagNameLengthIsInRange(sanitizedValue).Check();
 
-        return check.IsError ? check.Errors : new TagName(sanitizedValue);
+        return check.Map(_ => new TagName(sanitizedValue));
     }
 
     public static TagName Rehydrate(string value) => new(value);

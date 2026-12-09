@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 using Conduit.Identity.Api.Endpoints.Users.Dtos;
 using Conduit.Identity.Application.Queries.CurrentUser;
 using Conduit.Shared.Application.Cqrs;
+using Conduit.Shared.Domain;
 using Conduit.Shared.Infrastructure.ApiEndpoints;
 using Conduit.Shared.Infrastructure.ErrorHandling;
-using ErrorOr;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -32,6 +32,6 @@ internal sealed class GetCurrentUserEndpoint : IEndpoint
         ICqrsMediator mediator,
         CancellationToken cancellationToken) =>
         mediator.Send(new CurrentUserQuery(), cancellationToken)
-            .Then(UserEnvelopeFactory.Create)
+            .Map(UserEnvelopeFactory.Create)
             .ToOkResult();
 }

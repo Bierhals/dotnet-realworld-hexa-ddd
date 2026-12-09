@@ -1,8 +1,8 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Shared.Application.Cqrs;
+using Conduit.Shared.Domain;
 using Conduit.Tags.Core.Domain;
-using ErrorOr;
 
 namespace Conduit.Tags.Core.Application.Commands.RemoveArticleTags;
 
@@ -11,7 +11,7 @@ public sealed class RemoveArticleTagsHandler(
     TagReferenceCounter tagReferenceCounter,
     IUnitOfWork unitOfWork) : ICommandHandler<RemoveArticleTagsCommand>
 {
-    public async Task<ErrorOr<Success>> Handle(RemoveArticleTagsCommand command, CancellationToken cancellationToken)
+    public async Task<Result<Success>> Handle(RemoveArticleTagsCommand command, CancellationToken cancellationToken)
     {
         // The deletion may reach this module before anything else about the article did. The record
         // is kept either way, so that the events that were overtaken cannot bring the article back.
@@ -27,10 +27,9 @@ public sealed class RemoveArticleTagsHandler(
             return Result.Success;
         }
 
-        var applied = await tagReferenceCounter.ApplyAsync(change, cancellationToken);
-        if (applied.IsError)
+        if (!(await tagReferenceCounter.ApplyAsync(change, cancellationToken)).TryGetValue(out _, out var error))
         {
-            return applied.Errors;
+            return error;
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
