@@ -157,6 +157,13 @@ or an API consumer.
 - **Use `ErrorOr` consistently** for domain-level outcomes (business rules,
   aggregate methods, commands, queries) — exceptions stay reserved for
   programming errors and genuine technical failures.
+  ErrorOr is a deliberate exception to the "prefer .NET packages" goal.
+  C# 15 union types (`union` keyword, exhaustive `switch`) were evaluated as
+  a replacement and rejected for now (issue #82):
+  - They require .NET 11 (STS); the backend targets .NET 10 (LTS).
+  - A union provides only the sum type. `Error`, `ErrorType`, `Success` and
+    the `Then*` chaining used across the code would have to be rebuilt.
+  - Re-evaluate on the next upgrade to a .NET version that supports unions.
 - **Early-exit on rule checks** — don't collect multiple errors in a chain;
   the first failing rule wins.
 - **Domain stays persistence- and transaction-free** — `IUnitOfWork` is only
