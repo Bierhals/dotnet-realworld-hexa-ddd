@@ -60,5 +60,4 @@ public sealed class ArticleListHandler(
 
         return new ArticleListReadModel(articles, page.TotalCount);
     }
-
 }

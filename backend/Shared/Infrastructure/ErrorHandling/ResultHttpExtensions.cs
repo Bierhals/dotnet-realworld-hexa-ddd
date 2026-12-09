@@ -50,6 +50,8 @@ public static class ResultHttpExtensions
             ForbiddenError => TypedResults.Problem(error.Description, statusCode: StatusCodes.Status403Forbidden, type: error.Code),
         };
 
+    // No type: error.Code here, unlike the other kinds. The code is the key in errors, and type keeps
+    // the framework default for 422.
     private static ProblemHttpResult ToValidationProblemResult(Error error)
     {
         var errorsByCode = new Dictionary<string, string[]> { [error.Code] = [error.Description] };
