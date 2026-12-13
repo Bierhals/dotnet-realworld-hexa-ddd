@@ -170,7 +170,7 @@ or an API consumer.
     - Without a value (`Result<Success>`): `if (result is Failed<Success>(var error)) return error;`
     - Where the steps form a sequence, chain them with `Then` / `Map` / `Do` instead.
   - Tests assert with `ShouldSucceed()` / `ShouldFail()` from
-    `backend/Testing/ResultAssertions.cs`, linked into every test project.
+    `Shared.Testing` (see [Modulith Architecture](modulith-architecture.md)).
 - **Early-exit on rule checks** — don't collect multiple errors in a chain;
   the first failing rule wins.
 - **Domain stays persistence- and transaction-free** — `IUnitOfWork` is only

@@ -20,12 +20,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="Conduit.Shared.Testing" />
     <Using Include="Xunit" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- The Articles module stands in for "a module" here: the publishing path under test is the
          shared one, but it only has meaning together with a real aggregate and DbContext. -->
+    <ProjectReference Include="../Testing/Conduit.Shared.Testing.csproj" />
     <ProjectReference Include="../Infrastructure/Conduit.Shared.Infrastructure.csproj" />
     <ProjectReference Include="../../Modules/Articles/Infrastructure/Conduit.Articles.Infrastructure.csproj" />
     <!-- Tags is the consumer of the Articles integration events, so the tag sync can only be tested

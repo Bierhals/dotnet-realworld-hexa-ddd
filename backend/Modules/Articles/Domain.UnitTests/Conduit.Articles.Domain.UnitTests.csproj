@@ -17,10 +17,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="Conduit.Shared.Testing" />
     <Using Include="Xunit" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Testing\Conduit.Shared.Testing.csproj" />
     <ProjectReference Include="..\Domain\Conduit.Articles.Domain.csproj" />
   </ItemGroup>
 

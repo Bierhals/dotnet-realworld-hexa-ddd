@@ -1,10 +1,10 @@
 using Conduit.Shared.Domain;
 using Shouldly;
 
-namespace Conduit.Testing;
+namespace Conduit.Shared.Testing;
 
-/// <summary>Assertions on a <see cref="Result{T}"/>, linked into every test project.</summary>
-internal static class ResultAssertions
+/// <summary>Assertions on a <see cref="Result{T}"/>.</summary>
+public static class ResultAssertions
 {
     public static T ShouldSucceed<T>(this Result<T> result) =>
         result.ShouldBeOfType<Succeeded<T>>().Value;

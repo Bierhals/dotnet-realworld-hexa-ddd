@@ -935,6 +935,13 @@
           "WolverineFx.EntityFrameworkCore": "[6.67.0, )"
         }
       },
+      "conduit.shared.testing": {
+        "type": "Project",
+        "dependencies": {
+          "Conduit.Shared.Domain": "[1.0.0, )",
+          "Shouldly": "[4.3.0, )"
+        }
+      },
       "conduit.tags.core": {
         "type": "Project",
         "dependencies": {

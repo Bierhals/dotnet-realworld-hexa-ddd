@@ -216,6 +216,13 @@
       },
       "conduit.shared.domain": {
         "type": "Project"
+      },
+      "conduit.shared.testing": {
+        "type": "Project",
+        "dependencies": {
+          "Conduit.Shared.Domain": "[1.0.0, )",
+          "Shouldly": "[4.3.0, )"
+        }
       }
     }
   }
