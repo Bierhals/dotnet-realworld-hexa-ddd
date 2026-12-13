@@ -105,6 +105,8 @@ DomainEvent            yes: event into outbox        → RemoveCommentsWhenArtic
   registers the registry and the dispatcher.
 - Routing: none to configure. Wolverine sends a message it handles itself to a
   durable local queue. Never route a domain event to RabbitMQ.
+- Wolverine's handler code is pre-generated in `Host/WebApi/Internal/Generated`.
+  Outside `Development`, the host fails to start if it is missing or stale.
 
 ### Guarantees and rules
 
@@ -123,6 +125,7 @@ DomainEvent            yes: event into outbox        → RemoveCommentsWhenArtic
 1. Write the `IDomainEventHandler<TEvent>` and its unit tests.
 2. Register it with `AddDomainEventHandler<TEvent, THandler>()`.
 3. Add a consumer method for the event type, unless one exists.
+4. Regenerate the handler code (see `CLAUDE.md`, Commands).
 
 ## 4. Possible extension
 

@@ -19,6 +19,7 @@ using Conduit.Tags.Core.Api;
 using Conduit.Tags.Core.Application;
 using Conduit.Tags.Core.Infrastructure;
 using Conduit.Tags.Core.Infrastructure.Persistence;
+using JasperFx;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -98,7 +99,6 @@ builder.UseWolverine(options =>
         options.PersistMessagesWithSqlite(connectionString);
     }
 
-    options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
     options.Durability.MessageIdentity = MessageIdentity.IdAndDestination;
     options.Policies.AutoApplyTransactions();
     options.Policies.UseDurableLocalQueues();
@@ -280,4 +280,5 @@ static void CreateModuleTables(DbContext moduleDbContext)
     }
 }
 
-app.Run();
+// Runs the app, or a JasperFx command such as `codegen write` when one is passed.
+return await app.RunJasperFxCommands(args);

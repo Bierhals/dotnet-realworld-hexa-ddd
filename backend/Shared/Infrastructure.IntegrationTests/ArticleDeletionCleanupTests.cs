@@ -55,7 +55,6 @@ public sealed class ArticleDeletionCleanupTests : IAsyncLifetime
         builder.UseWolverine(options =>
         {
             options.PersistMessagesWithSqlite(ConnectionString);
-            options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
             options.Durability.MessageIdentity = MessageIdentity.IdAndDestination;
             options.Policies.AutoApplyTransactions();
             options.Policies.UseDurableLocalQueues();

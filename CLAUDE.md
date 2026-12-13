@@ -35,6 +35,10 @@ dotnet run --project backend/Host/AppHost/Conduit.Host.AppHost.csproj
 
 # run the API only (SQLite, realworld.db); Scalar API docs at /api-docs
 dotnet run --project backend/Host/WebApi/Conduit.Host.WebApi.csproj
+
+# regenerate Wolverine's handler code after adding or changing a message handler
+# (outside Development the API loads only pre-generated code)
+dotnet run --project backend/Host/WebApi/Conduit.Host.WebApi.csproj -- codegen write
 ```
 
 Frontend (`frontend/`, npm): `npm run dev`, `npm run build`, `npm run type-check`, `npx eslint . --max-warnings 0`, `npm run test:unit` (Vitest), `npm run test:e2e` (Playwright), `npm run generate:api` (regenerates the TS client from the RealWorld OpenAPI spec). CI runs exactly these (see `.github/workflows/ci.yml`).

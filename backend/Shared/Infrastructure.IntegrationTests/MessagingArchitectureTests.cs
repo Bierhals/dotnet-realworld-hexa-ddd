@@ -92,7 +92,7 @@ public sealed class MessagingArchitectureTests : IAsyncLifetime
     public void A_domain_event_is_only_ever_delivered_to_a_local_queue()
     {
         // Arrange
-        var bus = _host.Services.GetRequiredService<IMessageBus>();
+        var bus = _host.MessageBus();
 
         // Act - routing only looks at the message type, so an empty instance is enough
         var destinations = ModuleChains()
