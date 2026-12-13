@@ -20,13 +20,13 @@ public class UnfollowUserHandlerTests
         usersRepository.Add(follower);
         usersRepository.Add(target);
         var userFollowsRepository = new FakeUserFollowsRepository();
-        await userFollowsRepository.AddAsync(UserFollow.Create(target.Id, follower.Id).Value, CancellationToken.None);
+        await userFollowsRepository.AddAsync(UserFollow.Create(target.Id, follower.Id).ShouldSucceed(), CancellationToken.None);
         var handler = CreateHandler(usersRepository, userFollowsRepository, currentUsername: "jake");
         var command = new UnfollowUserCommand { Username = "john" };
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         userFollowsRepository.UserFollows.ShouldBeEmpty();
     }
 
@@ -41,7 +41,7 @@ public class UnfollowUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
     }
 
     [Fact]
@@ -58,5 +58,5 @@ public class UnfollowUserHandlerTests
         new(StubCurrentUserAccessor.SignedInAs(usersRepository, currentUsername), usersRepository, userFollowsRepository, new FakeUnitOfWork());
 
     private static User RegisterUser(string username) =>
-        User.RegisterNewUser(UserEmail.Create($"{username}@jake.jake").Value, Username.Create(username).Value, "hashed-password");
+        User.RegisterNewUser(UserEmail.Create($"{username}@jake.jake").ShouldSucceed(), Username.Create(username).ShouldSucceed(), "hashed-password");
 }

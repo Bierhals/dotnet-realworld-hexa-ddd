@@ -7,7 +7,7 @@ using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
 using Conduit.Shared.Application.Optional;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Application.Commands.EditArticle;
 
@@ -16,7 +16,7 @@ public sealed class EditArticleHandler(
     IUnitOfWork unitOfWork,
     ICurrentUserAccessor currentUserAccessor) : ICommandHandler<EditArticleCommand, string>
 {
-    public Task<ErrorOr<string>> Handle(EditArticleCommand command, CancellationToken cancellationToken) =>
+    public Task<Result<string>> Handle(EditArticleCommand command, CancellationToken cancellationToken) =>
         CurrentUser.Resolve(currentUserAccessor)
             .ThenAsync(async editor =>
             {
@@ -24,11 +24,11 @@ public sealed class EditArticleHandler(
                     ArticleSlug.Rehydrate(command.Slug),
                     cancellationToken);
 
-                return await article.ToErrorOr(Error.NotFound("Article.NotFound", "The article does not exist."))
+                return await article.ToResult(Error.NotFound("Article.NotFound", "The article does not exist."))
                     .ThenAsync(a => ApplyEditAsync(a, editor, command, cancellationToken));
             });
 
-    private async Task<ErrorOr<string>> ApplyEditAsync(
+    private async Task<Result<string>> ApplyEditAsync(
         Article article,
         UserId editor,
         EditArticleCommand command,
@@ -37,53 +37,49 @@ public sealed class EditArticleHandler(
         ArticleTitle? title = null;
         if (command.Title.IsSpecified)
         {
-            var created = ArticleTitle.Create(command.Title.Value);
-            if (created.IsError)
+            if (!ArticleTitle.Create(command.Title.Value).TryGetValue(out var created, out var error))
             {
-                return created.Errors;
+                return error;
             }
 
-            title = created.Value;
+            title = created;
         }
 
         ArticleDescription? description = null;
         if (command.Description.IsSpecified)
         {
-            var created = ArticleDescription.Create(command.Description.Value);
-            if (created.IsError)
+            if (!ArticleDescription.Create(command.Description.Value).TryGetValue(out var created, out var error))
             {
-                return created.Errors;
+                return error;
             }
 
-            description = created.Value;
+            description = created;
         }
 
         ArticleBody? body = null;
         if (command.Body.IsSpecified)
         {
-            var created = ArticleBody.Create(command.Body.Value);
-            if (created.IsError)
+            if (!ArticleBody.Create(command.Body.Value).TryGetValue(out var created, out var error))
             {
-                return created.Errors;
+                return error;
             }
 
-            body = created.Value;
+            body = created;
         }
 
         List<TagName>? tagNames = null;
         if (command.TagList.IsSpecified)
         {
-            var created = TagNameList.Create(command.TagList.Value);
-            if (created.IsError)
+            if (!TagNameList.Create(command.TagList.Value).TryGetValue(out var created, out var error))
             {
-                return created.Errors;
+                return error;
             }
 
-            tagNames = created.Value;
+            tagNames = created;
         }
 
         return await article.Edit(editor, title, description, body, tagNames, DateTime.UtcNow)
-            .ThenDoAsync(_ => unitOfWork.SaveChangesAsync(cancellationToken))
-            .Then(_ => article.Slug.Value);
+            .DoAsync(_ => unitOfWork.SaveChangesAsync(cancellationToken))
+            .Map(_ => article.Slug.Value);
     }
 }

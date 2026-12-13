@@ -5,9 +5,9 @@ using System.Threading.Tasks;
 using Conduit.Articles.Api.Endpoints.Comments.Dtos;
 using Conduit.Articles.Application.Commands.CreateComment;
 using Conduit.Shared.Application.Cqrs;
+using Conduit.Shared.Domain;
 using Conduit.Shared.Infrastructure.ApiEndpoints;
 using Conduit.Shared.Infrastructure.ErrorHandling;
-using ErrorOr;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -44,7 +44,7 @@ internal sealed class CreateCommentEndpoint : IEndpoint
         };
 
         return mediator.Send(command, cancellationToken)
-            .Then(comment => new CommentEnvelope(CommentEnvelopeFactory.Create(comment)))
+            .Map(comment => new CommentEnvelope(CommentEnvelopeFactory.Create(comment)))
             .ToCreatedResult(_ => linkGenerator.GetPathByName(httpContext, ListCommentsEndpoint.Name, new { slug }));
     }
 

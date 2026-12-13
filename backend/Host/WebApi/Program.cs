@@ -19,6 +19,8 @@ using Conduit.Tags.Core.Api;
 using Conduit.Tags.Core.Application;
 using Conduit.Tags.Core.Infrastructure;
 using Conduit.Tags.Core.Infrastructure.Persistence;
+using JasperFx;
+using JasperFx.CodeGeneration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -87,6 +89,10 @@ builder.Services.AddArticlesAdapters();
 var rabbitMqConnectionString = builder.Configuration.GetConnectionString("rabbitmq");
 var useRabbitMq = !string.IsNullOrWhiteSpace(rabbitMqConnectionString);
 
+// Wolverine 7 loads only pre-generated handler code outside Development. Keep compiling it at
+// runtime, as Wolverine 6 did.
+builder.Services.CritterStackDefaults(x => x.Production.GeneratedCodeMode = TypeLoadMode.Dynamic);
+
 builder.UseWolverine(options =>
 {
     if (usePostgres)
@@ -98,7 +104,6 @@ builder.UseWolverine(options =>
         options.PersistMessagesWithSqlite(connectionString);
     }
 
-    options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
     options.Durability.MessageIdentity = MessageIdentity.IdAndDestination;
     options.Policies.AutoApplyTransactions();
     options.Policies.UseDurableLocalQueues();

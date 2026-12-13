@@ -5,7 +5,7 @@ using Conduit.Identity.Domain;
 using Conduit.Identity.Domain.ValueObjects;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Identity.Application.Commands.FollowUser;
 
@@ -16,7 +16,7 @@ public sealed class FollowUserHandler(
     IUnitOfWork unitOfWork
 ) : ICommandHandler<FollowUserCommand>
 {
-    public Task<ErrorOr<Success>> Handle(FollowUserCommand message, CancellationToken cancellationToken)
+    public Task<Result<Success>> Handle(FollowUserCommand message, CancellationToken cancellationToken)
     {
         var currentUserId = currentUserAccessor.GetCurrentUserId()
             ?? throw new UnauthorizedAccessException("No authenticated user.");
@@ -35,8 +35,8 @@ public sealed class FollowUserHandler(
                     }
 
                     return await UserFollow.Create(t.Id, follower.Id)
-                        .ThenDoAsync(userFollow => userFollowsRepository.AddAsync(userFollow, cancellationToken))
-                        .ThenDoAsync(_ => unitOfWork.SaveChangesAsync(cancellationToken))
+                        .DoAsync(userFollow => userFollowsRepository.AddAsync(userFollow, cancellationToken))
+                        .DoAsync(_ => unitOfWork.SaveChangesAsync(cancellationToken))
                         .Then(_ => Result.Success);
                 });
             });

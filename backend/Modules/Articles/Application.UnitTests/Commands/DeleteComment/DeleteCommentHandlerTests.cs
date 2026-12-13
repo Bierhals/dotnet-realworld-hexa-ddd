@@ -5,7 +5,7 @@ using Conduit.Articles.Application.Commands.DeleteComment;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
 using Conduit.Articles.Domain;
 using Conduit.Articles.Domain.ValueObjects;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.Commands.DeleteComment;
@@ -18,7 +18,7 @@ public class DeleteCommentHandlerTests
     private readonly FakeCommentsRepository _comments = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
 
-    private Task<ErrorOr<Success>> Delete(string slug, int commentId, string? requester = "bob") =>
+    private Task<Result<Success>> Delete(string slug, int commentId, string? requester = "bob") =>
         new DeleteCommentHandler(_articles, _comments, _unitOfWork, new StubCurrentUserAccessor(requester))
             .Handle(new DeleteCommentCommand { Slug = slug, CommentId = commentId }, CancellationToken.None);
 
@@ -29,7 +29,7 @@ public class DeleteCommentHandlerTests
             CommentId.From(commentNumber),
             article.Id,
             TestUsers.UserId(commenter),
-            CommentBody.Create("nice one").Value,
+            CommentBody.Create("nice one").ShouldSucceed(),
             CommentedAt));
 
         return article;
@@ -42,7 +42,7 @@ public class DeleteCommentHandlerTests
 
         var result = await Delete("how-to-train-your-dragon", 1);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         _comments.Comments.ShouldBeEmpty();
         _unitOfWork.SaveCount.ShouldBe(1);
     }
@@ -54,8 +54,7 @@ public class DeleteCommentHandlerTests
 
         var result = await Delete("how-to-train-your-dragon", 1, requester: "alice");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Forbidden);
+        result.ShouldFail().ShouldBeOfType<ForbiddenError>();
         _comments.Comments.ShouldHaveSingleItem();
         _unitOfWork.SaveCount.ShouldBe(0);
     }
@@ -67,7 +66,7 @@ public class DeleteCommentHandlerTests
 
         var result = await Delete("how-to-train-your-dragon", 99);
 
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+        result.ShouldFail().ShouldBeOfType<NotFoundError>();
     }
 
     [Fact]
@@ -79,13 +78,12 @@ public class DeleteCommentHandlerTests
             CommentId.From(2),
             otherArticle.Id,
             TestUsers.UserId("bob"),
-            CommentBody.Create("elsewhere").Value,
+            CommentBody.Create("elsewhere").ShouldSucceed(),
             CommentedAt));
 
         var result = await Delete("how-to-train-your-dragon", 2);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+        result.ShouldFail().ShouldBeOfType<NotFoundError>();
         _comments.Comments.Count.ShouldBe(2);
     }
 
@@ -94,6 +92,6 @@ public class DeleteCommentHandlerTests
     {
         var result = await Delete("no-such-article", 1);
 
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+        result.ShouldFail().ShouldBeOfType<NotFoundError>();
     }
 }

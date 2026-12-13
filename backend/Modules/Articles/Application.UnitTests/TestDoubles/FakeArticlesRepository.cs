@@ -20,10 +20,10 @@ internal sealed class FakeArticlesRepository : IArticlesRepository
     {
         var article = Article.Publish(
             TestUsers.UserId(author),
-            ArticleTitle.Create(title).Value,
-            ArticleDescription.Create("Ever wonder how?").Value,
-            ArticleBody.Create("You have to believe").Value,
-            [.. tags.Select(tag => TagName.Create(tag).Value)],
+            ArticleTitle.Create(title).ShouldSucceed(),
+            ArticleDescription.Create("Ever wonder how?").ShouldSucceed(),
+            ArticleBody.Create("You have to believe").ShouldSucceed(),
+            [.. tags.Select(tag => TagName.Create(tag).ShouldSucceed())],
             PublishedAt);
 
         article.ClearDomainEvents();

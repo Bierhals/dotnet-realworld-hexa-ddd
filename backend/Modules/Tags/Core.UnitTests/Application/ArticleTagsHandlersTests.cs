@@ -2,11 +2,11 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Conduit.Shared.Domain;
 using Conduit.Tags.Core.Application;
 using Conduit.Tags.Core.Application.Commands.RemoveArticleTags;
 using Conduit.Tags.Core.Application.Commands.UpdateArticleTags;
 using Conduit.Tags.Core.UnitTests.TestDoubles;
-using ErrorOr;
 using Shouldly;
 
 namespace Conduit.Tags.Core.UnitTests.Application;
@@ -17,13 +17,13 @@ public class ArticleTagsHandlersTests
     private readonly FakeArticleTagUsageRepository _usages = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
 
-    private Task<ErrorOr<Success>> Update(Guid articleId, int revision, params string[] names) =>
+    private Task<Result<Success>> Update(Guid articleId, int revision, params string[] names) =>
         new UpdateArticleTagsHandler(_usages, new TagReferenceCounter(_tags), _unitOfWork)
             .Handle(
                 new UpdateArticleTagsCommand { ArticleId = articleId, Revision = revision, TagNames = names },
                 CancellationToken.None);
 
-    private Task<ErrorOr<Success>> Remove(Guid articleId, int revision) =>
+    private Task<Result<Success>> Remove(Guid articleId, int revision) =>
         new RemoveArticleTagsHandler(_usages, new TagReferenceCounter(_tags), _unitOfWork)
             .Handle(
                 new RemoveArticleTagsCommand { ArticleId = articleId, Revision = revision },
@@ -36,7 +36,7 @@ public class ArticleTagsHandlersTests
     {
         var result = await Update(Guid.NewGuid(), 1, "dragons", "training");
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         _tags.Tags.Select(tag => tag.Id.Value).ShouldBe(["dragons", "training"], ignoreOrder: true);
         CountOf("dragons").ShouldBe(1);
         _unitOfWork.SaveCount.ShouldBe(1);
@@ -130,8 +130,7 @@ public class ArticleTagsHandlersTests
     {
         var result = await Update(Guid.NewGuid(), 1, "dragons", "");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Validation);
+        result.ShouldFail().ShouldBeOfType<ValidationError>();
         _tags.Tags.ShouldBeEmpty();
         _usages.Usages.ShouldBeEmpty();
         _unitOfWork.SaveCount.ShouldBe(0);

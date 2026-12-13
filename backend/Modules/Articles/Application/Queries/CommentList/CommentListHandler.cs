@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Application.Queries.CommentList;
 
@@ -13,14 +13,14 @@ public sealed class CommentListHandler(
     ICurrentUserAccessor currentUserAccessor)
     : IQueryHandler<CommentListQuery, IReadOnlyCollection<CommentReadModel>>
 {
-    public async Task<ErrorOr<IReadOnlyCollection<CommentReadModel>>> Handle(
+    public async Task<Result<IReadOnlyCollection<CommentReadModel>>> Handle(
         CommentListQuery query,
         CancellationToken cancellationToken)
     {
         var comments = await articlesReadRepository.GetCommentsAsync(query.Slug, cancellationToken);
 
-        return await comments.ToErrorOr(Error.NotFound("Article.NotFound", "The article does not exist."))
-            .ThenAsync(async c => await AuthorProfileResolver.ToReadModelsAsync(
+        return await comments.ToResult(Error.NotFound("Article.NotFound", "The article does not exist."))
+            .MapAsync(async c => await AuthorProfileResolver.ToReadModelsAsync(
                 c,
                 profileReader,
                 currentUserAccessor.GetCurrentUserId(),

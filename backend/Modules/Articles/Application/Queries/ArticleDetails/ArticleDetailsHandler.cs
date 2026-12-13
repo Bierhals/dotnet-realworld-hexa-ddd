@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Application.Queries.ArticleDetails;
 
@@ -12,13 +12,13 @@ public sealed class ArticleDetailsHandler(
     IProfileReader profileReader,
     ICurrentUserAccessor currentUserAccessor) : IQueryHandler<ArticleDetailsQuery, ArticleReadModel>
 {
-    public async Task<ErrorOr<ArticleReadModel>> Handle(ArticleDetailsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<ArticleReadModel>> Handle(ArticleDetailsQuery query, CancellationToken cancellationToken)
     {
         var viewerId = currentUserAccessor.GetCurrentUserId();
         var article = await articlesReadRepository.GetBySlugAsync(query.Slug, viewerId, cancellationToken);
 
-        return await article.ToErrorOr(Error.NotFound("Article.NotFound", "The article does not exist."))
-            .ThenAsync(async a => (await AuthorProfileResolver.ToReadModelsAsync(
+        return await article.ToResult(Error.NotFound("Article.NotFound", "The article does not exist."))
+            .MapAsync(async a => (await AuthorProfileResolver.ToReadModelsAsync(
                 [a],
                 profileReader,
                 viewerId,

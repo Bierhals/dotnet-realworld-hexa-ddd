@@ -2,7 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Application.Queries.ArticleFeed;
 
@@ -11,10 +11,10 @@ public sealed class ArticleFeedHandler(
     IProfileReader profileReader,
     ICurrentUserAccessor currentUserAccessor) : IQueryHandler<ArticleFeedQuery, ArticleListReadModel>
 {
-    public Task<ErrorOr<ArticleListReadModel>> Handle(ArticleFeedQuery query, CancellationToken cancellationToken) =>
+    public Task<Result<ArticleListReadModel>> Handle(ArticleFeedQuery query, CancellationToken cancellationToken) =>
         currentUserAccessor.GetCurrentUserId()
-            .ToErrorOr(Error.Unauthorized("Article.FeedRequiresAuthentication", "A feed can only be read by an authenticated user."))
-            .ThenAsync(async viewerId =>
+            .ToResult(Error.Unauthorized("Article.FeedRequiresAuthentication", "A feed can only be read by an authenticated user."))
+            .MapAsync(async viewerId =>
             {
                 var followedAuthorIds = await profileReader.GetFollowedAuthorIdsAsync(viewerId, cancellationToken);
 

@@ -38,5 +38,6 @@
     <Project Path="Shared/Domain.UnitTests/Conduit.Shared.Domain.UnitTests.csproj" />
     <Project Path="Shared/Infrastructure/Conduit.Shared.Infrastructure.csproj" />
     <Project Path="Shared/Infrastructure.IntegrationTests/Conduit.Shared.Infrastructure.IntegrationTests.csproj" />
+    <Project Path="Shared/Testing/Conduit.Shared.Testing.csproj" />
   </Folder>
 </Solution>

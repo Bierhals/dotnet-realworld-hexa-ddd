@@ -1,7 +1,6 @@
 using Conduit.Identity.Domain.Events;
 using Conduit.Identity.Domain.Rules;
 using Conduit.Shared.Domain;
-using ErrorOr;
 
 namespace Conduit.Identity.Domain;
 
@@ -20,12 +19,11 @@ public sealed class UserFollow : AggregateRoot<UserFollowId>
         FollowerUserId = followerUserId;
     }
 
-    public static ErrorOr<UserFollow> Create(UserId followedUserId, UserId followerUserId)
+    public static Result<UserFollow> Create(UserId followedUserId, UserId followerUserId)
     {
-        var check = new UserCannotFollowThemselves(followedUserId, followerUserId).Check();
-        if (check.IsError)
+        if (new UserCannotFollowThemselves(followedUserId, followerUserId).Check() is Failed<Success>(var error))
         {
-            return check.Errors;
+            return error;
         }
 
         var userFollow = new UserFollow(UserFollowId.New(), followedUserId, followerUserId);

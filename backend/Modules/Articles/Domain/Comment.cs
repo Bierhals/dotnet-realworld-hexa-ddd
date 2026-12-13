@@ -3,7 +3,6 @@ using Conduit.Articles.Domain.Events;
 using Conduit.Articles.Domain.Rules;
 using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Shared.Domain;
-using ErrorOr;
 
 namespace Conduit.Articles.Domain;
 
@@ -48,7 +47,7 @@ public sealed class Comment : AggregateRoot<CommentId>
 
     public bool BelongsTo(ArticleId articleId) => ArticleId == articleId;
 
-    public ErrorOr<Success> EnsureCanBeDeletedBy(UserId requester) =>
+    public Result<Success> EnsureCanBeDeletedBy(UserId requester) =>
         new OnlyTheAuthorCanDeleteTheComment(AuthorId, requester).Check();
 
     /// <summary>

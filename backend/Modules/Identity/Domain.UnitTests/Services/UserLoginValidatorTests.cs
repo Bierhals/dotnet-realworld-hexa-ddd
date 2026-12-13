@@ -16,7 +16,7 @@ public class UserLoginValidatorTests
 
         var result = validator.Validate(user, "correct-password");
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
     }
 
     [Fact]
@@ -28,10 +28,9 @@ public class UserLoginValidatorTests
 
         var result = validator.Validate(user, "wrong-password");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.InvalidCredentials");
+        result.ShouldFail().Code.ShouldBe("User.InvalidCredentials");
     }
 
     private static User RegisterUser(FakePasswordHasher hasher, string plainPassword) =>
-        User.RegisterNewUser(UserEmail.Create("jake@jake.jake").Value, Username.Create("jake").Value, hasher.Hash(plainPassword));
+        User.RegisterNewUser(UserEmail.Create("jake@jake.jake").ShouldSucceed(), Username.Create("jake").ShouldSucceed(), hasher.Hash(plainPassword));
 }

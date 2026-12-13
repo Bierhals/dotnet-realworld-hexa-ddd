@@ -56,7 +56,7 @@ immutable.
 - `readonly record struct` for small, frequently-copied value objects (e.g.
   `Money`).
 - Private constructor + static `Create(...)` factory for validation.
-- `Create(...)` returns `ErrorOr<T>` when the values originate from user
+- `Create(...)` returns `Result<T>` when the values originate from user
   input/external data.
 - A constructor-thrown exception is only acceptable for values that are
   guaranteed valid internally (never for external input).
@@ -83,11 +83,10 @@ public sealed record EmailAddress
     public string Value { get; }
     private EmailAddress(string value) => Value = value;
 
-    public static ErrorOr<EmailAddress> Create(string value)
+    public static Result<EmailAddress> Create(string value)
     {
-        var check = new EmailMustContainAtSignRule(value).Check();
-        if (check.IsError) return check.Errors;
-        return new EmailAddress(value.Trim().ToLowerInvariant());
+        return new EmailMustContainAtSignRule(value).Check()
+            .Map(_ => new EmailAddress(value.Trim().ToLowerInvariant()));
     }
 }
 
@@ -124,7 +123,7 @@ public abstract class Entity<TId> : IEquatable<Entity<TId>>
     protected Entity() { } // EF Core
     protected Entity(TId id) => Id = id;
 
-    protected static ErrorOr<Success> CheckRule(IBusinessRule rule) => rule.Check();
+    protected static Result<Success> CheckRule(IBusinessRule rule) => rule.Check();
 
     public bool Equals(Entity<TId>? other)
     {
@@ -152,7 +151,7 @@ outside into that cluster.
   object reference.
 - Methods that mutate internal entities are `internal` — only the root may
   call them.
-- Domain actions (`Submit()`, `AddComment()`) return `ErrorOr<Success>`
+- Domain actions (`Submit()`, `AddComment()`) return `Result<Success>`
   rather than throwing.
 - Domain events are raised only **after** a rule check succeeds (no event for
   an action that ultimately fails).
@@ -179,13 +178,13 @@ public sealed class Article : AggregateRoot<ArticleId>
     public IReadOnlyList<Comment> Comments => _comments.AsReadOnly();
     public ArticleStatus Status { get; private set; }
 
-    public ErrorOr<Success> Publish()
+    public Result<Success> Publish()
     {
-        var titleCheck = new ArticleMustHaveTitleRule(Title).Check();
-        if (titleCheck.IsError) return titleCheck.Errors;
+        if (new ArticleMustHaveTitleRule(Title).Check() is Failed<Success>(var titleError))
+            return titleError;
 
-        var statusCheck = new ArticleMustBeInDraftStatusRule(Status).Check();
-        if (statusCheck.IsError) return statusCheck.Errors;
+        if (new ArticleMustBeInDraftStatusRule(Status).Check() is Failed<Success>(var statusError))
+            return statusError;
 
         Status = ArticleStatus.Published;
         AddDomainEvent(new ArticlePublishedDomainEvent(State()));
@@ -212,7 +211,7 @@ Aggregate as a plain parameter or Value Object.
 // Domain — pure calculation, no I/O
 public sealed class Article : AggregateRoot<ArticleId>
 {
-    public ErrorOr<Money> CalculatePriceIn(Currency targetCurrency, ExchangeRate rate)
+    public Result<Money> CalculatePriceIn(Currency targetCurrency, ExchangeRate rate)
         => _price.ConvertTo(targetCurrency, rate);
 }
 ```
@@ -272,7 +271,7 @@ calls `IUnitOfWork.SaveChangesAsync()`. Details in
 named, testable, reusable rule objects.
 
 **Implementation**
-- `IBusinessRule` with a single `Check()` method returning `ErrorOr<Success>`
+- `IBusinessRule` with a single `Check()` method returning `Result<Success>`
   directly.
 - Used both inside aggregate methods and inside a value object's
   `Create(...)`.
@@ -282,7 +281,7 @@ named, testable, reusable rule objects.
 ```csharp
 public interface IBusinessRule
 {
-    ErrorOr<Success> Check();
+    Result<Success> Check();
 }
 
 public sealed class ArticleMustHaveTitleRule : IBusinessRule
@@ -290,7 +289,7 @@ public sealed class ArticleMustHaveTitleRule : IBusinessRule
     private readonly string _title;
     public ArticleMustHaveTitleRule(string title) => _title = title;
 
-    public ErrorOr<Success> Check()
+    public Result<Success> Check()
         => string.IsNullOrWhiteSpace(_title)
             ? Error.Validation("Article.NoTitle", "An article without a title cannot be published.")
             : Result.Success;
@@ -337,7 +336,7 @@ control, not "no I/O at all".
 ```csharp
 public static class FollowPolicy
 {
-    public static ErrorOr<Success> Follow(Person follower, Person followee)
+    public static Result<Success> Follow(Person follower, Person followee)
     {
         if (follower.Id == followee.Id)
             return Error.Validation("Follow.SelfFollow", "An account cannot follow itself.");
@@ -437,4 +436,3 @@ public interface IUnitOfWork
 - Martin Fowler's bliki: [*ValueObject*](https://martinfowler.com/bliki/ValueObject.html), [*Repository*](https://martinfowler.com/eaaCatalog/repository.html), [*DDD_Aggregate*](https://martinfowler.com/bliki/DDD_Aggregate.html).
 - Vlad Khononov, *Learning Domain-Driven Design* (2021) — clear treatment of Core/Supporting/Generic subdomains referenced in [§0](#0-use-tactical-ddd-only-for-core-subdomains).
 - [Outbox pattern](https://microservices.io/patterns/data/transactional-outbox.html) on microservices.io — the delivery-guarantee mechanism referenced in [§4](#4-domain-event).
-- [ErrorOr](https://github.com/amantinband/error-or) — the library used throughout for `ErrorOr<T>` return values.

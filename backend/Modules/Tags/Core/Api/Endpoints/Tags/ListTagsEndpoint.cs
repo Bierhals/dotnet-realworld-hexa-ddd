@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Shared.Application.Cqrs;
+using Conduit.Shared.Domain;
 using Conduit.Shared.Infrastructure.ApiEndpoints;
 using Conduit.Shared.Infrastructure.ErrorHandling;
 using Conduit.Tags.Core.Api.Endpoints.Tags.Dtos;
@@ -27,10 +28,8 @@ internal sealed class ListTagsEndpoint : IEndpoint
         ICqrsMediator mediator,
         CancellationToken cancellationToken)
     {
-        var tags = await mediator.Send(new TagCatalogQuery(), cancellationToken);
-
-        return tags.IsError
-            ? tags.Errors.ToProblemResult()
-            : TypedResults.Ok(new TagsEnvelope(tags.Value));
+        return await mediator.Send(new TagCatalogQuery(), cancellationToken)
+            .Map(tags => new TagsEnvelope(tags))
+            .ToOkResult();
     }
 }

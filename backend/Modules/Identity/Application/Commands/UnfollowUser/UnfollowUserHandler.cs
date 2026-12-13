@@ -5,7 +5,7 @@ using Conduit.Identity.Domain;
 using Conduit.Identity.Domain.ValueObjects;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Identity.Application.Commands.UnfollowUser;
 
@@ -16,7 +16,7 @@ public sealed class UnfollowUserHandler(
     IUnitOfWork unitOfWork
 ) : ICommandHandler<UnfollowUserCommand>
 {
-    public Task<ErrorOr<Success>> Handle(UnfollowUserCommand message, CancellationToken cancellationToken)
+    public Task<Result<Success>> Handle(UnfollowUserCommand message, CancellationToken cancellationToken)
     {
         var currentUserId = currentUserAccessor.GetCurrentUserId()
             ?? throw new UnauthorizedAccessException("No authenticated user.");
@@ -27,7 +27,7 @@ public sealed class UnfollowUserHandler(
                 var target = await Username.Create(message.Username)
                     .ThenAsync(username => usersRepository.GetByUsernameAsync(username, cancellationToken));
 
-                return await target.ThenDoAsync(async t =>
+                return await target.DoAsync(async t =>
                 {
                     var userFollow = await userFollowsRepository.GetAsync(t.Id, follower.Id, cancellationToken);
                     if (userFollow is null)

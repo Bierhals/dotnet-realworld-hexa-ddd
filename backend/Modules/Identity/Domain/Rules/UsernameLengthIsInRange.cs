@@ -1,5 +1,4 @@
 using Conduit.Shared.Domain;
-using ErrorOr;
 
 namespace Conduit.Identity.Domain.Rules;
 
@@ -7,7 +6,7 @@ public sealed class UsernameLengthIsInRange(string username) : IBusinessRule
 {
     public const int MaximumLength = 255;
 
-    public ErrorOr<Success> Check()
+    public Result<Success> Check()
     {
         if (string.IsNullOrWhiteSpace(username))
         {

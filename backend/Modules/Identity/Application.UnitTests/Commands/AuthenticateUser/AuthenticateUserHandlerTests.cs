@@ -22,8 +22,7 @@ public class AuthenticateUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
-        result.Value.ShouldBe(user.Id.Value);
+        result.ShouldSucceed().ShouldBe(user.Id.Value);
     }
 
     [Fact]
@@ -35,8 +34,7 @@ public class AuthenticateUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.InvalidCredentials");
+        result.ShouldFail().Code.ShouldBe("User.InvalidCredentials");
     }
 
     [Fact]
@@ -49,13 +47,12 @@ public class AuthenticateUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.InvalidCredentials");
+        result.ShouldFail().Code.ShouldBe("User.InvalidCredentials");
     }
 
     private static AuthenticateUserHandler CreateHandler(FakeUsersRepository usersRepository) =>
         new(usersRepository, new UserLoginValidator(new FakePasswordHasher()));
 
     private static User RegisterUser(string email, string username, string password) =>
-        User.RegisterNewUser(UserEmail.Create(email).Value, Username.Create(username).Value, new FakePasswordHasher().Hash(password));
+        User.RegisterNewUser(UserEmail.Create(email).ShouldSucceed(), Username.Create(username).ShouldSucceed(), new FakePasswordHasher().Hash(password));
 }

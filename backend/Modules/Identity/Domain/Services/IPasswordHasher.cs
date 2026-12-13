@@ -1,4 +1,4 @@
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Identity.Domain.Services;
 
