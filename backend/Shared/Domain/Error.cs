@@ -1,8 +1,8 @@
 namespace Conduit.Shared.Domain;
 
 /// <summary>
-/// An expected failure. The derived type says what kind of failure it is; the hierarchy is closed,
-/// so no other assembly can add a kind that a switch over it would miss.
+/// An expected failure. The derived type is the kind of failure. A <c>switch</c> that misses a
+/// kind fails the build.
 /// </summary>
 public closed record Error(string Code, string Description)
 {

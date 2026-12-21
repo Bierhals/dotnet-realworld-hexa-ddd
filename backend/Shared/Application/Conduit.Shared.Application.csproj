@@ -1,7 +1,5 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="../Domain/Conduit.Shared.Domain.csproj" />
   </ItemGroup>
 </Project>

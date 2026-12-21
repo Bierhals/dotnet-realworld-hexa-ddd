@@ -13,12 +13,9 @@ public sealed record TagName
     {
         var sanitizedValue = value?.Trim() ?? string.Empty;
 
-        if (new TagNameLengthIsInRange(sanitizedValue).Check() is Result.Failed<Success>(var error))
-        {
-            return error;
-        }
+        var check = new TagNameLengthIsInRange(sanitizedValue).Check();
 
-        return new TagName(sanitizedValue);
+        return check.Map(_ => new TagName(sanitizedValue));
     }
 
     public static TagName Rehydrate(string value) => new(value);

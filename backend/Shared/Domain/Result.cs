@@ -3,9 +3,8 @@ using System.Diagnostics.CodeAnalysis;
 namespace Conduit.Shared.Domain;
 
 /// <summary>
-/// The outcome of an operation that can fail in an expected way: either <see cref="Result.Ok{T}"/>
-/// with the value or <see cref="Result.Failed{T}"/> with the <see cref="Error"/>. The hierarchy is
-/// closed, so a switch over both cases is exhaustive without a discard arm.
+/// Either <see cref="Result.Ok{T}"/> with a value or <see cref="Result.Failed{T}"/> with an
+/// <see cref="Error"/>. A <c>switch</c> over both cases needs no discard arm.
 /// </summary>
 public closed record Result<T>
 {
@@ -18,11 +17,8 @@ public closed record Result<T>
     /// </summary>
     public bool TryGetValue([MaybeNullWhen(false)] out T value, [NotNullWhen(false)] out Error? error)
     {
-        (value, error) = this switch
-        {
-            Result.Ok<T>(var succeeded) => (succeeded, null),
-            Result.Failed<T>(var failed) => (default(T), failed),
-        };
+        value = this is Result.Ok<T> ok ? ok.Value : default;
+        error = (this as Result.Failed<T>)?.Error;
 
         return error is null;
     }

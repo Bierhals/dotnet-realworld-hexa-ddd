@@ -155,22 +155,8 @@ or an API consumer.
   folder/namespace, not the class name.
 - **Use `Result<T>` consistently** for domain-level outcomes (business rules,
   aggregate methods, commands, queries) — exceptions stay reserved for
-  programming errors and genuine technical failures. `Result<T>` and `Error`
-  live in `Conduit.Shared.Domain` and are C# 15 closed hierarchies:
-  - `Result<T>` is either `Result.Ok<T>` or `Result.Failed<T>`. A value or an
-    `Error` converts to it implicitly.
-  - `Error` is one of `ValidationError`, `NotFoundError`, `ConflictError`,
-    `UnauthorizedError`, `ForbiddenError`. No other assembly can derive from
-    it, so a `switch` over these kinds needs no discard arm, and a new kind
-    that is not mapped fails the build (CS8509).
-  - Chaining: `Then` for a step that can fail, `Map` for a step that cannot,
-    `Do` for a side effect; each with an `Async` variant.
-  - Early return on failure, one form per case:
-    - With a value: `if (!result.TryGetValue(out var value, out var error)) return error;`
-    - Without a value (`Result<Success>`): `if (result is Result.Failed<Success>(var error)) return error;`
-    - Where the steps form a sequence, chain them with `Then` / `Map` / `Do` instead.
-  - Tests assert with `ShouldSucceed()` / `ShouldFail()` from
-    `Shared.Testing` (see [Modulith Architecture](modulith-architecture.md)).
+  programming errors and genuine technical failures (see
+  [§5](#5-result-and-error)).
 - **Early-exit on rule checks** — don't collect multiple errors in a chain;
   the first failing rule wins.
 - **Domain stays persistence- and transaction-free** — `IUnitOfWork` is only
@@ -181,6 +167,26 @@ or an API consumer.
   `AssemblyName` = project name (see [Module Structure §1](module-structure.md#1-namespace-per-layer)).
 - **The layer name is always present in the namespace**, so a layer
   violation is visible in a `using` statement before any tooling flags it.
+
+## 5. Result and Error
+
+`Result<T>` and `Error` live in `Conduit.Shared.Domain` and are C# 15 closed
+hierarchies.
+
+- **`Result<T>`** is either `Result.Ok<T>` or `Result.Failed<T>`. A value or an
+  `Error` converts to it implicitly.
+- **`Error`** is one of `ValidationError`, `NotFoundError`, `ConflictError`,
+  `UnauthorizedError`, `ForbiddenError`. No other assembly can derive from it,
+  so a `switch` over these kinds needs no discard arm, and a new kind that is
+  not mapped fails the build (CS8509).
+- **Chaining**: `Then` for a step that can fail, `Map` for a step that cannot,
+  `Do` for a side effect; each with an `Async` variant.
+- **Early return on failure**, one form per case:
+  - With a value: `if (!result.TryGetValue(out var value, out var error)) return error;`
+  - Without a value (`Result<Success>`): `if (result is Result.Failed<Success>(var error)) return error;`
+  - Where the steps form a sequence, chain them with `Then` / `Map` / `Do` instead.
+- **Tests** assert with `ShouldSucceed()` / `ShouldFail()` from
+  `Shared.Testing` (see [Modulith Architecture](modulith-architecture.md)).
 
 ## Further Reading
 
