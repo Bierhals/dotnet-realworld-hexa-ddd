@@ -19,6 +19,6 @@ public sealed class NewUsernameMustBeDifferent : IBusinessRule
     {
         return _newUsername == _currentUsername
             ? Error.Validation("User.UsernameNotChanged", "The new username must be different from the current username.")
-            : Result.Success;
+            : Result.Ok();
     }
 }

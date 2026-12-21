@@ -14,7 +14,7 @@ public sealed partial class UsernameContainsOnlyAllowedCharacters : IBusinessRul
 
         return !containsOnlyAllowedCharacters
             ? Error.Validation("User.InvalidUsername", "The user must have a valid username.")
-            : Result.Success;
+            : Result.Ok();
     }
 
     [GeneratedRegex("^[A-Za-z0-9_.-]+$")]

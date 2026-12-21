@@ -38,7 +38,7 @@ public sealed class UnfollowUserHandler(
                     userFollow.Unfollow();
                     await userFollowsRepository.RemoveAsync(userFollow, cancellationToken);
                     await unitOfWork.SaveChangesAsync(cancellationToken);
-                }).Then(_ => Result.Success);
+                }).Then(_ => Result.Ok());
             });
     }
 }

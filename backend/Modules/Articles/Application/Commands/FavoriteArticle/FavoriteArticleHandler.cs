@@ -35,6 +35,6 @@ public sealed class FavoriteArticleHandler(
                         favoritesRepository.Add(ArticleFavorite.Create(id, user));
                         await unitOfWork.SaveChangesAsync(cancellationToken);
                     })
-                    .Then(_ => Result.Success);
+                    .Then(_ => Result.Ok());
             });
 }

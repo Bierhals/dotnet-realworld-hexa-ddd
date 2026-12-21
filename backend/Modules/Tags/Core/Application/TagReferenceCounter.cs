@@ -52,7 +52,7 @@ public sealed class TagReferenceCounter(ITagsRepository tagsRepository)
             }
         }
 
-        return Result.Success;
+        return Result.Ok();
     }
 
     /// <summary>

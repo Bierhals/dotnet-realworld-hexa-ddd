@@ -6,6 +6,6 @@ public sealed class TagMustBeReferenced(int referenceCount) : IBusinessRule
 {
     public Result<Success> Check() =>
         referenceCount > 0
-            ? Result.Success
+            ? Result.Ok()
             : Error.Validation("Tag.NotReferenced", "A tag that is not referenced by anything cannot be released.");
 }

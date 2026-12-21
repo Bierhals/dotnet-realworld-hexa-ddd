@@ -14,6 +14,6 @@ public sealed class UserImageUrlIsWellFormed : IBusinessRule
 
         return !urlIsWellFormed
             ? Error.Validation("UserImage.InvalidImage", "The user image must have a valid URL.")
-            : Result.Success;
+            : Result.Ok();
     }
 }

@@ -6,6 +6,6 @@ public sealed class OnlyTheAuthorCanChangeTheArticle(UserId author, UserId reque
 {
     public Result<Success> Check() =>
         author == requester
-            ? Result.Success
+            ? Result.Ok()
             : Error.Forbidden("Article.NotTheAuthor", "Only the author of an article can change or delete it.");
 }

@@ -22,7 +22,7 @@ public sealed class UpdateUserHandler(ICurrentUserAccessor currentUserAccessor, 
             .Then(user => ApplyBio(user, message.Bio))
             .Then(user => ApplyImage(user, message.Image))
             .DoAsync(user => unitOfWork.SaveChangesAsync(cancellationToken))
-            .Then(_ => Result.Success);
+            .Then(_ => Result.Ok());
     }
 
     private Task<Result<User>> GetCurrentUserAsync(CancellationToken cancellationToken)

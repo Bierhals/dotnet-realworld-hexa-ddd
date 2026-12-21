@@ -7,5 +7,5 @@ public sealed class ArticleBodyIsNotEmpty(string body) : IBusinessRule
     public Result<Success> Check() =>
         string.IsNullOrWhiteSpace(body)
             ? Error.Validation("Article.BodyRequired", "An article body must not be empty.")
-            : Result.Success;
+            : Result.Ok();
 }

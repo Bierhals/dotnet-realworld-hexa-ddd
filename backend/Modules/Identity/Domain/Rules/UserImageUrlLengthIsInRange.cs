@@ -18,6 +18,6 @@ public sealed class UserImageUrlLengthIsInRange(string url) : IBusinessRule
             return Error.Validation("UserImage.UrlTooLong", $"A user image URL must not be longer than {MaximumLength} characters.");
         }
 
-        return Result.Success;
+        return Result.Ok();
     }
 }

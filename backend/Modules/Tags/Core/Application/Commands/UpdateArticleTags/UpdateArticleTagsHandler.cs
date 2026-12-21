@@ -28,7 +28,7 @@ public sealed class UpdateArticleTagsHandler(
         // Nothing to do for a state that is not newer than the one already known.
         if (usage.Update(command.Revision, names) is not { } change)
         {
-            return Result.Success;
+            return Result.Ok();
         }
 
         if (await tagReferenceCounter.ApplyAsync(change, cancellationToken) is Result.Failed<Success>(var applyError))
@@ -38,6 +38,6 @@ public sealed class UpdateArticleTagsHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Success;
+        return Result.Ok();
     }
 }

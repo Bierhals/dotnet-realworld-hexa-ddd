@@ -19,6 +19,6 @@ public sealed class NewUserEmailMustBeDifferent : IBusinessRule
     {
         return _newEmail == _currentEmail
             ? Error.Validation("User.EmailNotChanged", "The new email must be different from the current email.")
-            : Result.Success;
+            : Result.Ok();
     }
 }

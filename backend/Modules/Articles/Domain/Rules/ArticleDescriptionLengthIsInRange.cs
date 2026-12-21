@@ -18,6 +18,6 @@ public sealed class ArticleDescriptionLengthIsInRange(string description) : IBus
             return Error.Validation("Article.DescriptionTooLong", $"An article description must not be longer than {MaximumLength} characters.");
         }
 
-        return Result.Success;
+        return Result.Ok();
     }
 }

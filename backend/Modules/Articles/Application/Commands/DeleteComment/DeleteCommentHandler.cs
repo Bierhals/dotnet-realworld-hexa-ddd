@@ -39,7 +39,7 @@ public sealed class DeleteCommentHandler(
                                 commentsRepository.Remove(c);
                                 await unitOfWork.SaveChangesAsync(cancellationToken);
                             })
-                            .Then(_ => Result.Success);
+                            .Then(_ => Result.Ok());
                     });
             });
 }

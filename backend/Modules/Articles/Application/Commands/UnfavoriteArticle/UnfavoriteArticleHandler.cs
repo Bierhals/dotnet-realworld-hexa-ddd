@@ -36,6 +36,6 @@ public sealed class UnfavoriteArticleHandler(
                         favoritesRepository.Remove(favorite);
                         await unitOfWork.SaveChangesAsync(cancellationToken);
                     })
-                    .Then(_ => Result.Success);
+                    .Then(_ => Result.Ok());
             });
 }

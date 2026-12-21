@@ -108,14 +108,14 @@ public sealed class Article : AggregateRoot<ArticleId>
 
         if (!changed && !tagsChanged)
         {
-            return Result.Success;
+            return Result.Ok();
         }
 
         UpdatedAtUtc = nowUtc;
         Revision++;
         AddDomainEvent(new ArticleEditedDomainEvent(State()));
 
-        return Result.Success;
+        return Result.Ok();
     }
 
     /// <summary>
@@ -129,7 +129,7 @@ public sealed class Article : AggregateRoot<ArticleId>
                 Revision++;
                 AddDomainEvent(new ArticleDeletedDomainEvent(Id.Value, Revision));
 
-                return Result.Success;
+                return Result.Ok();
             });
 
     private ArticleState State() => new(

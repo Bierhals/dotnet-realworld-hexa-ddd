@@ -18,6 +18,6 @@ public sealed class UniqueUserEmailValidator
 
         return emailExists
             ? Error.Validation("User.NotUniqueEmail", "The user must have a unique email address.")
-            : Result.Success;
+            : Result.Ok();
     }
 }

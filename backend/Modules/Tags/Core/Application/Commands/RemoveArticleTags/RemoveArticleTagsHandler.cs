@@ -24,7 +24,7 @@ public sealed class RemoveArticleTagsHandler(
 
         if (usage.Delete(command.Revision) is not { } change)
         {
-            return Result.Success;
+            return Result.Ok();
         }
 
         if (await tagReferenceCounter.ApplyAsync(change, cancellationToken) is Result.Failed<Success>(var error))
@@ -34,6 +34,6 @@ public sealed class RemoveArticleTagsHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Success;
+        return Result.Ok();
     }
 }

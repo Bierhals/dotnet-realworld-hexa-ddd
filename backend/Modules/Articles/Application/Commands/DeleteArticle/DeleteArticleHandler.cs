@@ -30,6 +30,6 @@ public sealed class DeleteArticleHandler(
                         articlesRepository.Remove(a);
                         await unitOfWork.SaveChangesAsync(cancellationToken);
                     })
-                    .Then(_ => Result.Success);
+                    .Then(_ => Result.Ok());
             });
 }
