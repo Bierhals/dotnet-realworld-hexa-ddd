@@ -30,7 +30,7 @@ public sealed class Tag : AggregateRoot<TagName>
 
     public Result<Success> Release()
     {
-        if (new TagMustBeReferenced(ReferenceCount).Check() is Failed<Success>(var error))
+        if (new TagMustBeReferenced(ReferenceCount).Check() is Result.Failed<Success>(var error))
         {
             return error;
         }

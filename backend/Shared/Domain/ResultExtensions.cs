@@ -17,15 +17,15 @@ public static class ResultExtensions
     public static Result<TNext> Then<T, TNext>(this Result<T> result, Func<T, Result<TNext>> next) =>
         result switch
         {
-            Succeeded<T>(var value) => next(value),
-            Failed<T>(var error) => error,
+            Result.Ok<T>(var value) => next(value),
+            Result.Failed<T>(var error) => error,
         };
 
     public static async Task<Result<TNext>> ThenAsync<T, TNext>(this Result<T> result, Func<T, Task<Result<TNext>>> next) =>
         result switch
         {
-            Succeeded<T>(var value) => await next(value),
-            Failed<T>(var error) => error,
+            Result.Ok<T>(var value) => await next(value),
+            Result.Failed<T>(var error) => error,
         };
 
     public static async Task<Result<TNext>> Then<T, TNext>(this Task<Result<T>> result, Func<T, Result<TNext>> next) =>
@@ -37,15 +37,15 @@ public static class ResultExtensions
     public static Result<TNext> Map<T, TNext>(this Result<T> result, Func<T, TNext> map) =>
         result switch
         {
-            Succeeded<T>(var value) => map(value),
-            Failed<T>(var error) => error,
+            Result.Ok<T>(var value) => map(value),
+            Result.Failed<T>(var error) => error,
         };
 
     public static async Task<Result<TNext>> MapAsync<T, TNext>(this Result<T> result, Func<T, Task<TNext>> map) =>
         result switch
         {
-            Succeeded<T>(var value) => await map(value),
-            Failed<T>(var error) => error,
+            Result.Ok<T>(var value) => await map(value),
+            Result.Failed<T>(var error) => error,
         };
 
     public static async Task<Result<TNext>> Map<T, TNext>(this Task<Result<T>> result, Func<T, TNext> map) =>
@@ -56,7 +56,7 @@ public static class ResultExtensions
 
     public static Result<T> Do<T>(this Result<T> result, Action<T> action)
     {
-        if (result is Succeeded<T>(var value))
+        if (result is Result.Ok<T>(var value))
         {
             action(value);
         }
@@ -66,7 +66,7 @@ public static class ResultExtensions
 
     public static async Task<Result<T>> DoAsync<T>(this Result<T> result, Func<T, Task> action)
     {
-        if (result is Succeeded<T>(var value))
+        if (result is Result.Ok<T>(var value))
         {
             await action(value);
         }

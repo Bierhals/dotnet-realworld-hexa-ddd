@@ -12,8 +12,8 @@ public static class ResultHttpExtensions
     public static Results<Ok<TValue>, ProblemHttpResult> ToOkResult<TValue>(this Result<TValue> result) =>
         result switch
         {
-            Succeeded<TValue>(var value) => TypedResults.Ok(value),
-            Failed<TValue>(var error) => error.ToProblemResult(),
+            Result.Ok<TValue>(var value) => TypedResults.Ok(value),
+            Result.Failed<TValue>(var error) => error.ToProblemResult(),
         };
 
     public static async Task<Results<Ok<TValue>, ProblemHttpResult>> ToOkResult<TValue>(this Task<Result<TValue>> result) =>
@@ -22,8 +22,8 @@ public static class ResultHttpExtensions
     public static Results<Created<TValue>, ProblemHttpResult> ToCreatedResult<TValue>(this Result<TValue> result, Func<TValue, string?> locationFactory) =>
         result switch
         {
-            Succeeded<TValue>(var value) => TypedResults.Created(locationFactory(value), value),
-            Failed<TValue>(var error) => error.ToProblemResult(),
+            Result.Ok<TValue>(var value) => TypedResults.Created(locationFactory(value), value),
+            Result.Failed<TValue>(var error) => error.ToProblemResult(),
         };
 
     public static async Task<Results<Created<TValue>, ProblemHttpResult>> ToCreatedResult<TValue>(this Task<Result<TValue>> result, Func<TValue, string?> locationFactory) =>
@@ -32,8 +32,8 @@ public static class ResultHttpExtensions
     public static Results<NoContent, ProblemHttpResult> ToNoContentResult(this Result<Success> result) =>
         result switch
         {
-            Succeeded<Success> => TypedResults.NoContent(),
-            Failed<Success>(var error) => error.ToProblemResult(),
+            Result.Ok<Success> => TypedResults.NoContent(),
+            Result.Failed<Success>(var error) => error.ToProblemResult(),
         };
 
     public static async Task<Results<NoContent, ProblemHttpResult>> ToNoContentResult(this Task<Result<Success>> result) =>

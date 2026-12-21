@@ -180,10 +180,10 @@ public sealed class Article : AggregateRoot<ArticleId>
 
     public Result<Success> Publish()
     {
-        if (new ArticleMustHaveTitleRule(Title).Check() is Failed<Success>(var titleError))
+        if (new ArticleMustHaveTitleRule(Title).Check() is Result.Failed<Success>(var titleError))
             return titleError;
 
-        if (new ArticleMustBeInDraftStatusRule(Status).Check() is Failed<Success>(var statusError))
+        if (new ArticleMustBeInDraftStatusRule(Status).Check() is Result.Failed<Success>(var statusError))
             return statusError;
 
         Status = ArticleStatus.Published;

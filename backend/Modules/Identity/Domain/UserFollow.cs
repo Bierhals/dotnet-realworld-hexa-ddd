@@ -21,7 +21,7 @@ public sealed class UserFollow : AggregateRoot<UserFollowId>
 
     public static Result<UserFollow> Create(UserId followedUserId, UserId followerUserId)
     {
-        if (new UserCannotFollowThemselves(followedUserId, followerUserId).Check() is Failed<Success>(var error))
+        if (new UserCannotFollowThemselves(followedUserId, followerUserId).Check() is Result.Failed<Success>(var error))
         {
             return error;
         }

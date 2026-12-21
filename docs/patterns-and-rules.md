@@ -75,7 +75,7 @@ public sealed class PublishArticleCommandHandler : ICommandHandler<PublishArticl
             return Error.NotFound("Article.NotFound", "Article was not found.");
         }
 
-        if (article.Publish() is Failed<Success>(var error))
+        if (article.Publish() is Result.Failed<Success>(var error))
         {
             return error;
         }
@@ -125,7 +125,7 @@ or an API consumer.
       {
           await using var transaction = await unitOfWork.BeginTransactionAsync(ct);
           var result = await inner.Handle(command, ct);
-          if (result is Failed<TResponse>)
+          if (result is Result.Failed<TResponse>)
           {
               await transaction.RollbackAsync(ct);
               return result;
@@ -157,7 +157,7 @@ or an API consumer.
   aggregate methods, commands, queries) — exceptions stay reserved for
   programming errors and genuine technical failures. `Result<T>` and `Error`
   live in `Conduit.Shared.Domain` and are C# 15 closed hierarchies:
-  - `Result<T>` is either `Succeeded<T>` or `Failed<T>`. A value or an
+  - `Result<T>` is either `Result.Ok<T>` or `Result.Failed<T>`. A value or an
     `Error` converts to it implicitly.
   - `Error` is one of `ValidationError`, `NotFoundError`, `ConflictError`,
     `UnauthorizedError`, `ForbiddenError`. No other assembly can derive from
@@ -167,7 +167,7 @@ or an API consumer.
     `Do` for a side effect; each with an `Async` variant.
   - Early return on failure, one form per case:
     - With a value: `if (!result.TryGetValue(out var value, out var error)) return error;`
-    - Without a value (`Result<Success>`): `if (result is Failed<Success>(var error)) return error;`
+    - Without a value (`Result<Success>`): `if (result is Result.Failed<Success>(var error)) return error;`
     - Where the steps form a sequence, chain them with `Then` / `Map` / `Do` instead.
   - Tests assert with `ShouldSucceed()` / `ShouldFail()` from
     `Shared.Testing` (see [Modulith Architecture](modulith-architecture.md)).

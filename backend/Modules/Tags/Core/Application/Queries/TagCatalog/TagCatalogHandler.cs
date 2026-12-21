@@ -11,5 +11,5 @@ public sealed class TagCatalogHandler(ITagsReadRepository tagsReadRepository)
 {
     // No implicit conversion from an interface type (CS0266).
     public async Task<Result<IReadOnlyCollection<string>>> Handle(TagCatalogQuery query, CancellationToken cancellationToken) =>
-        new Succeeded<IReadOnlyCollection<string>>(await tagsReadRepository.GetTagNamesAsync(cancellationToken));
+        new Result.Ok<IReadOnlyCollection<string>>(await tagsReadRepository.GetTagNamesAsync(cancellationToken));
 }

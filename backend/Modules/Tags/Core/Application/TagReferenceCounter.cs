@@ -41,7 +41,7 @@ public sealed class TagReferenceCounter(ITagsRepository tagsRepository)
                 continue;
             }
 
-            if (tag.Release() is Failed<Success>(var error))
+            if (tag.Release() is Result.Failed<Success>(var error))
             {
                 return error;
             }

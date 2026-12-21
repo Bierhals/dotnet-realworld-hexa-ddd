@@ -74,7 +74,7 @@ public sealed class ArticleEventsConsumer(
     // sender can fix: throwing hands the message to Wolverine's retry and dead-letter handling.
     private static void ThrowIfFailed(Result<Success> result)
     {
-        if (result is Failed<Success>(var error))
+        if (result is Result.Failed<Success>(var error))
         {
             throw new InvalidOperationException(
                 $"The tag catalog rejected the tags of an article: {error.Description}");

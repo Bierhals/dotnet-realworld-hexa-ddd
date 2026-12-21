@@ -7,8 +7,8 @@ namespace Conduit.Shared.Testing;
 public static class ResultAssertions
 {
     public static T ShouldSucceed<T>(this Result<T> result) =>
-        result.ShouldBeOfType<Succeeded<T>>().Value;
+        result.ShouldBeOfType<Result.Ok<T>>().Value;
 
     public static Error ShouldFail<T>(this Result<T> result) =>
-        result.ShouldBeOfType<Failed<T>>().Error;
+        result.ShouldBeOfType<Result.Failed<T>>().Error;
 }

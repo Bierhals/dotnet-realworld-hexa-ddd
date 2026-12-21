@@ -27,7 +27,7 @@ public sealed class RemoveArticleTagsHandler(
             return Result.Success;
         }
 
-        if (await tagReferenceCounter.ApplyAsync(change, cancellationToken) is Failed<Success>(var error))
+        if (await tagReferenceCounter.ApplyAsync(change, cancellationToken) is Result.Failed<Success>(var error))
         {
             return error;
         }
