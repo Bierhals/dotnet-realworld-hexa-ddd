@@ -14,12 +14,10 @@ namespace Conduit.Shared.Domain;
 /// </summary>
 public static class ResultExtensions
 {
-    private static readonly Result<Success> OkWithoutValue = new Result.Ok<Success>(default);
-
     // An extension, because Result cannot declare a method Ok next to the type Ok<T> (CS0102).
     extension(Result)
     {
-        public static Result<Success> Ok() => OkWithoutValue;
+        public static Result<Success> Ok() => Result.Success;
     }
 
     public static Result<TNext> Then<T, TNext>(this Result<T> result, Func<T, Result<TNext>> next) =>

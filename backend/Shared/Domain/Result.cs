@@ -30,6 +30,8 @@ public closed record Result<T>
 
 public static class Result
 {
+    public static Result<Success> Success { get; } = new Ok<Success>(default);
+
     public sealed record Ok<T>(T Value) : Result<T>;
 
     public sealed record Failed<T>(Error Error) : Result<T>;
