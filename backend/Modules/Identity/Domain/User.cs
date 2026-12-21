@@ -49,7 +49,7 @@ public sealed class User : AggregateRoot<UserId>
         var previousUsername = Username.Value;
         Username = newUsername;
         AddDomainEvent(new UsernameChangedDomainEvent(previousUsername, Username.Value));
-        return Result.Ok();
+        return Result.Success;
     }
 
     public Result<Success> ChangeEmail(UserEmail newEmail)
@@ -61,7 +61,7 @@ public sealed class User : AggregateRoot<UserId>
 
         Email = newEmail;
         AddDomainEvent(new EmailChangedDomainEvent(Username.Value, Email.Value));
-        return Result.Ok();
+        return Result.Success;
     }
 
     public void ChangeBio(string? bio)

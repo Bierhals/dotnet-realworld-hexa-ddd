@@ -17,6 +17,6 @@ public sealed class UserCannotFollowThemselves : IBusinessRule
     {
         return _followedUserId == _followerUserId
             ? Error.Validation("UserFollow.SelfFollow", "A user cannot follow themselves.")
-            : Result.Ok();
+            : Result.Success;
     }
 }

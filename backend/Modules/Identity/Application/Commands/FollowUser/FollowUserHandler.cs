@@ -31,13 +31,13 @@ public sealed class FollowUserHandler(
                 {
                     if (await userFollowsRepository.ExistsAsync(t.Id, follower.Id, cancellationToken))
                     {
-                        return Result.Ok();
+                        return Result.Success;
                     }
 
                     return await UserFollow.Create(t.Id, follower.Id)
                         .DoAsync(userFollow => userFollowsRepository.AddAsync(userFollow, cancellationToken))
                         .DoAsync(_ => unitOfWork.SaveChangesAsync(cancellationToken))
-                        .Then(_ => Result.Ok());
+                        .Then(_ => Result.Success);
                 });
             });
     }

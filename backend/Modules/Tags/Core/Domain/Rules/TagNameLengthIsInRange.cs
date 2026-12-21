@@ -18,6 +18,6 @@ public sealed class TagNameLengthIsInRange(string tagName) : IBusinessRule
             return Error.Validation("Tag.NameTooLong", $"A tag name must not be longer than {MaximumLength} characters.");
         }
 
-        return Result.Ok();
+        return Result.Success;
     }
 }

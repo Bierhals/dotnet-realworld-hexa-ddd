@@ -14,6 +14,6 @@ public sealed class UserEmailIsWellFormed : IBusinessRule
 
         return !emailIsWellFormed
             ? Error.Validation("User.InvalidEmail", "The user must have a valid email address.")
-            : Result.Ok();
+            : Result.Success;
     }
 }

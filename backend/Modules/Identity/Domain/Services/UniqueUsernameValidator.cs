@@ -18,6 +18,6 @@ public sealed class UniqueUsernameValidator
 
         return usernameExists
             ? Error.Validation("User.NotUniqueUsername", "The user must have a unique username.")
-            : Result.Ok();
+            : Result.Success;
     }
 }

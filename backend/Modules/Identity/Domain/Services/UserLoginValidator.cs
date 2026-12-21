@@ -16,7 +16,7 @@ public sealed class UserLoginValidator
         var isValid = _hasher.Verify(plainPassword, user.PasswordHash);
 
         return isValid
-            ? Result.Ok()
+            ? Result.Success
             : Error.Unauthorized("User.InvalidCredentials", "The provided credentials are invalid.");
     }
 }

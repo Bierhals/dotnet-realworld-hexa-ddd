@@ -18,6 +18,6 @@ public sealed class UsernameLengthIsInRange(string username) : IBusinessRule
             return Error.Validation("User.UsernameTooLong", $"A username must not be longer than {MaximumLength} characters.");
         }
 
-        return Result.Ok();
+        return Result.Success;
     }
 }

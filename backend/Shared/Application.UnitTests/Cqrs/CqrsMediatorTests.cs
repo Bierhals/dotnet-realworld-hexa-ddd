@@ -28,7 +28,7 @@ public class CqrsMediatorTests
         var handlerMock = new Mock<ICommandHandler<TestCommand>>();
         handlerMock
             .Setup(h => h.Handle(command, cts.Token))
-            .ReturnsAsync(Result.Ok());
+            .ReturnsAsync(Result.Success);
 
         SetupHandler(handlerMock.Object);
 
@@ -185,12 +185,12 @@ public class CqrsMediatorTests
         var matchingHandler = new Mock<ICommandHandler<TestCommand>>();
         matchingHandler
             .Setup(h => h.Handle(It.IsAny<TestCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok());
+            .ReturnsAsync(Result.Success);
 
         var otherHandler = new Mock<ICommandHandler<TestCommandTwo>>();
         otherHandler
             .Setup(h => h.Handle(It.IsAny<TestCommandTwo>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Ok());
+            .ReturnsAsync(Result.Success);
 
         SetupHandler(matchingHandler.Object);
         SetupHandler(otherHandler.Object);

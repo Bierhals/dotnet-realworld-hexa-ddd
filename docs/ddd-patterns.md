@@ -188,7 +188,7 @@ public sealed class Article : AggregateRoot<ArticleId>
 
         Status = ArticleStatus.Published;
         AddDomainEvent(new ArticlePublishedDomainEvent(State()));
-        return Result.Ok();
+        return Result.Success;
     }
 }
 ```
@@ -292,7 +292,7 @@ public sealed class ArticleMustHaveTitleRule : IBusinessRule
     public Result<Success> Check()
         => string.IsNullOrWhiteSpace(_title)
             ? Error.Validation("Article.NoTitle", "An article without a title cannot be published.")
-            : Result.Ok();
+            : Result.Success;
 }
 ```
 
@@ -342,7 +342,7 @@ public static class FollowPolicy
             return Error.Validation("Follow.SelfFollow", "An account cannot follow itself.");
 
         follower.Follow(followee.Id);
-        return Result.Ok();
+        return Result.Success;
     }
 }
 ```

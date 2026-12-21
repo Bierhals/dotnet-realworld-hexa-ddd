@@ -6,6 +6,6 @@ public sealed class OnlyTheAuthorCanDeleteTheComment(UserId author, UserId reque
 {
     public Result<Success> Check() =>
         author == requester
-            ? Result.Ok()
+            ? Result.Success
             : Error.Forbidden("Comment.NotTheAuthor", "Only the author of a comment can delete it.");
 }

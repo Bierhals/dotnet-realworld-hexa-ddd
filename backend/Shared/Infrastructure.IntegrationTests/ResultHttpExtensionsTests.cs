@@ -73,7 +73,7 @@ public class ResultHttpExtensionsTests
     [Fact]
     public async Task A_succeeded_result_without_a_value_becomes_204()
     {
-        var result = await Task.FromResult(Result.Ok()).ToNoContentResult();
+        var result = await Task.FromResult(Result.Success).ToNoContentResult();
 
         result.Result.ShouldBeOfType<NoContent>();
     }

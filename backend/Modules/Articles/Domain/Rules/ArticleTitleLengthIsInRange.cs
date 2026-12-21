@@ -18,6 +18,6 @@ public sealed class ArticleTitleLengthIsInRange(string title) : IBusinessRule
             return Error.Validation("Article.TitleTooLong", $"An article title must not be longer than {MaximumLength} characters.");
         }
 
-        return Result.Ok();
+        return Result.Success;
     }
 }
