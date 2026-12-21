@@ -26,8 +26,8 @@ using Conduit.Identity.Infrastructure.Persistence;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
 using Conduit.Shared.Application.Optional;
+using Conduit.Shared.Domain;
 using Conduit.Shared.Infrastructure.Messaging;
-using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -151,8 +151,8 @@ public sealed class UserRenameTests : IAsyncLifetime
 
         (await ProfileAsync("alicia", viewer: "bob")).Following.ShouldBeTrue();
         SignInAs("alice");
-        (await AskAsync<CurrentUserQuery, IdentityUser>(new CurrentUserQuery())).Value.Username.ShouldBe("alicia");
-        (await HandleAsync(new FavoriteArticleCommand { Slug = slug })).IsError.ShouldBeFalse();
+        (await AskAsync<CurrentUserQuery, IdentityUser>(new CurrentUserQuery())).ShouldSucceed().Username.ShouldBe("alicia");
+        (await HandleAsync(new FavoriteArticleCommand { Slug = slug })).ShouldSucceed();
     }
 
     [Fact]
@@ -187,15 +187,15 @@ public sealed class UserRenameTests : IAsyncLifetime
         await RegisterAsync("bob");
 
         SignInAs("alice");
-        (await HandleAsync(new UpdateUserCommand { Bio = new Optional<string?>("Dragon tamer") })).IsError.ShouldBeFalse();
+        (await HandleAsync(new UpdateUserCommand { Bio = new Optional<string?>("Dragon tamer") })).ShouldSucceed();
         var slug = (await HandleAsync<CreateArticleCommand, string>(
-            new CreateArticleCommand { Title = "Training dragons", Description = "How to", Body = "Carefully." })).Value;
-        (await HandleAsync<CreateCommentCommand, CommentReadModel>(new CreateCommentCommand { Slug = slug, Body = "First!" })).IsError.ShouldBeFalse();
-        (await HandleAsync(new FavoriteArticleCommand { Slug = slug })).IsError.ShouldBeFalse();
+            new CreateArticleCommand { Title = "Training dragons", Description = "How to", Body = "Carefully." })).ShouldSucceed();
+        (await HandleAsync<CreateCommentCommand, CommentReadModel>(new CreateCommentCommand { Slug = slug, Body = "First!" })).ShouldSucceed();
+        (await HandleAsync(new FavoriteArticleCommand { Slug = slug })).ShouldSucceed();
 
         SignInAs("bob");
-        (await HandleAsync(new FollowUserCommand { Username = "alice" })).IsError.ShouldBeFalse();
-        (await HandleAsync(new FavoriteArticleCommand { Slug = slug })).IsError.ShouldBeFalse();
+        (await HandleAsync(new FollowUserCommand { Username = "alice" })).ShouldSucceed();
+        (await HandleAsync(new FavoriteArticleCommand { Slug = slug })).ShouldSucceed();
 
         return slug;
     }
@@ -210,15 +210,15 @@ public sealed class UserRenameTests : IAsyncLifetime
             Password = "s3cret!",
         });
 
-        result.IsError.ShouldBeFalse();
-        _userIds[key ?? username] = result.Value;
+        result.ShouldSucceed();
+        _userIds[key ?? username] = result.ShouldSucceed();
     }
 
     private async Task RenameAsync(string user, string newUsername)
     {
         SignInAs(user);
 
-        (await HandleAsync(new UpdateUserCommand { Username = new Optional<string>(newUsername) })).IsError.ShouldBeFalse();
+        (await HandleAsync(new UpdateUserCommand { Username = new Optional<string>(newUsername) })).ShouldSucceed();
     }
 
     private async Task<string> PublishAsAnUnknownAuthorAsync()
@@ -240,7 +240,7 @@ public sealed class UserRenameTests : IAsyncLifetime
 
     private void SignInAs(string? user) => _currentUser.UserId = user is null ? null : _userIds[user];
 
-    private async Task<ErrorOr<Success>> HandleAsync<TCommand>(TCommand command)
+    private async Task<Result<Success>> HandleAsync<TCommand>(TCommand command)
         where TCommand : ICommand
     {
         using var scope = _host.Services.CreateScope();
@@ -249,7 +249,7 @@ public sealed class UserRenameTests : IAsyncLifetime
             .Handle(command, TestContext.Current.CancellationToken);
     }
 
-    private async Task<ErrorOr<TResult>> HandleAsync<TCommand, TResult>(TCommand command)
+    private async Task<Result<TResult>> HandleAsync<TCommand, TResult>(TCommand command)
         where TCommand : ICommand<TResult>
     {
         using var scope = _host.Services.CreateScope();
@@ -267,8 +267,8 @@ public sealed class UserRenameTests : IAsyncLifetime
         var result = await scope.ServiceProvider.GetRequiredService<IQueryHandler<TQuery, TResult>>()
             .Handle(query, TestContext.Current.CancellationToken);
 
-        result.IsError.ShouldBeFalse();
-        return result.Value;
+        result.ShouldSucceed();
+        return result.ShouldSucceed();
     }
 
     private Task<ArticleReadModel> ArticleAsync(string slug, string? viewer) =>
@@ -285,7 +285,7 @@ public sealed class UserRenameTests : IAsyncLifetime
     private Task<Profile> ProfileAsync(string username, string viewer) =>
         QueryAsync<ProfileQuery, Profile>(new ProfileQuery { Username = username }, viewer);
 
-    private async Task<ErrorOr<TResult>> AskAsync<TQuery, TResult>(TQuery query)
+    private async Task<Result<TResult>> AskAsync<TQuery, TResult>(TQuery query)
         where TQuery : IQuery<TResult>
     {
         using var scope = _host.Services.CreateScope();

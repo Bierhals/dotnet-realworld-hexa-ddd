@@ -4,7 +4,7 @@ using System.Linq;
 using Conduit.Articles.Domain;
 using Conduit.Articles.Domain.Events;
 using Conduit.Articles.Domain.ValueObjects;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Domain.UnitTests;
@@ -16,14 +16,14 @@ public class ArticleTests
 
     private static UserId User(string name) => TestUsers.Id(name);
 
-    private static TagName Tag(string name) => TagName.Create(name).Value;
+    private static TagName Tag(string name) => TagName.Create(name).ShouldSucceed();
 
     private static Article AnArticle(string author = "alice", params string[] tags) =>
         Article.Publish(
             User(author),
-            ArticleTitle.Create("How to train your dragon").Value,
-            ArticleDescription.Create("Ever wonder how?").Value,
-            ArticleBody.Create("You have to believe").Value,
+            ArticleTitle.Create("How to train your dragon").ShouldSucceed(),
+            ArticleDescription.Create("Ever wonder how?").ShouldSucceed(),
+            ArticleBody.Create("You have to believe").ShouldSucceed(),
             [.. tags.Select(Tag)],
             PublishedAt);
 
@@ -51,9 +51,9 @@ public class ArticleTests
     {
         var article = AnArticle();
 
-        var result = article.Edit(User("alice"), ArticleTitle.Create("How to tame your dragon").Value, null, null, null, EditedAt);
+        var result = article.Edit(User("alice"), ArticleTitle.Create("How to tame your dragon").ShouldSucceed(), null, null, null, EditedAt);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         article.Slug.Value.ShouldBe("how-to-tame-your-dragon");
         article.UpdatedAtUtc.ShouldBe(EditedAt);
     }
@@ -63,7 +63,7 @@ public class ArticleTests
     {
         var article = AnArticle();
 
-        article.Edit(User("alice"), null, null, ArticleBody.Create("Believe harder").Value, null, EditedAt);
+        article.Edit(User("alice"), null, null, ArticleBody.Create("Believe harder").ShouldSucceed(), null, EditedAt);
 
         article.Body.Value.ShouldBe("Believe harder");
         article.Title.Value.ShouldBe("How to train your dragon");
@@ -78,7 +78,7 @@ public class ArticleTests
 
         var result = article.Edit(User("alice"), null, null, null, null, EditedAt);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         article.UpdatedAtUtc.ShouldBe(PublishedAt);
         article.DomainEvents.ShouldBeEmpty();
     }
@@ -106,7 +106,7 @@ public class ArticleTests
         var article = AnArticle("alice", "dragons", "training");
         article.ClearDomainEvents();
 
-        article.Edit(User("alice"), ArticleTitle.Create("How to tame your dragon").Value, null, null, [Tag("dragons"), Tag("flying")], EditedAt);
+        article.Edit(User("alice"), ArticleTitle.Create("How to tame your dragon").ShouldSucceed(), null, null, [Tag("dragons"), Tag("flying")], EditedAt);
 
         var state = article.DomainEvents.OfType<ArticleEditedDomainEvent>().Single().Article;
         article.Revision.ShouldBe(2);
@@ -125,7 +125,7 @@ public class ArticleTests
         var article = AnArticle("alice", "dragons");
         article.ClearDomainEvents();
 
-        article.Edit(User("alice"), null, null, ArticleBody.Create("Believe harder").Value, null, EditedAt);
+        article.Edit(User("alice"), null, null, ArticleBody.Create("Believe harder").ShouldSucceed(), null, EditedAt);
 
         article.DomainEvents.OfType<ArticleEditedDomainEvent>().Single().Article.Tags.ShouldBe(["dragons"]);
     }
@@ -147,10 +147,9 @@ public class ArticleTests
     {
         var article = AnArticle("alice");
 
-        var result = article.Edit(User("bob"), ArticleTitle.Create("Hijacked").Value, null, null, null, EditedAt);
+        var result = article.Edit(User("bob"), ArticleTitle.Create("Hijacked").ShouldSucceed(), null, null, null, EditedAt);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Forbidden);
+        result.ShouldFail().ShouldBeOfType<ForbiddenError>();
         article.Title.Value.ShouldBe("How to train your dragon");
     }
 
@@ -159,8 +158,8 @@ public class ArticleTests
     {
         var article = AnArticle("alice");
 
-        article.Delete(User("bob")).FirstError.Type.ShouldBe(ErrorType.Forbidden);
-        article.Delete(User("alice")).IsError.ShouldBeFalse();
+        article.Delete(User("bob")).ShouldFail().ShouldBeOfType<ForbiddenError>();
+        article.Delete(User("alice")).ShouldSucceed();
     }
 
     [Fact]

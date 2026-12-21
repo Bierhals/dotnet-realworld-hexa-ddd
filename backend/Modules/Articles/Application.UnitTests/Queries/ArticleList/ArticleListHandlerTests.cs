@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Articles.Application.Queries.ArticleList;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.Queries.ArticleList;
@@ -13,7 +13,7 @@ public class ArticleListHandlerTests
     private readonly FakeArticlesReadRepository _articles = new();
     private readonly FakeProfileReader _profiles = new();
 
-    private Task<ErrorOr<ArticleListReadModel>> List(
+    private Task<Result<ArticleListReadModel>> List(
         string? tag = null,
         string? author = null,
         string? favoritedBy = null,
@@ -35,9 +35,8 @@ public class ArticleListHandlerTests
 
         var result = await List();
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Articles.Count.ShouldBe(2);
-        result.Value.Articles.First(article => article.Slug == "first").Author.Bio.ShouldBe("I write");
+        result.ShouldSucceed().Articles.Count.ShouldBe(2);
+        result.ShouldSucceed().Articles.First(article => article.Slug == "first").Author.Bio.ShouldBe("I write");
     }
 
     [Fact]
@@ -50,7 +49,7 @@ public class ArticleListHandlerTests
 
         var result = await List(tag: "dragons", author: "alice", favoritedBy: "bob");
 
-        result.Value.Articles.ShouldHaveSingleItem().Slug.ShouldBe("first");
+        result.ShouldSucceed().Articles.ShouldHaveSingleItem().Slug.ShouldBe("first");
         _articles.LastFilter!.Tag.ShouldBe("dragons");
         _articles.LastFilter.AuthorId.ShouldBe(TestUsers.Id("alice"));
         _articles.LastFilter.FavoritedById.ShouldBe(TestUsers.Id("bob"));
@@ -66,9 +65,8 @@ public class ArticleListHandlerTests
 
         var result = await List(author: author, favoritedBy: favoritedBy);
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Articles.ShouldBeEmpty();
-        result.Value.ArticlesCount.ShouldBe(0);
+        result.ShouldSucceed().Articles.ShouldBeEmpty();
+        result.ShouldSucceed().ArticlesCount.ShouldBe(0);
         _articles.LastFilter.ShouldBeNull();
     }
 
@@ -82,8 +80,8 @@ public class ArticleListHandlerTests
 
         var result = await List(limit: 2);
 
-        result.Value.Articles.Count.ShouldBe(2);
-        result.Value.ArticlesCount.ShouldBe(3);
+        result.ShouldSucceed().Articles.Count.ShouldBe(2);
+        result.ShouldSucceed().ArticlesCount.ShouldBe(3);
     }
 
     [Fact]
@@ -93,8 +91,7 @@ public class ArticleListHandlerTests
 
         var result = await List(tag: "unicorns");
 
-        result.IsError.ShouldBeFalse();
-        result.Value.Articles.ShouldBeEmpty();
-        result.Value.ArticlesCount.ShouldBe(0);
+        result.ShouldSucceed().Articles.ShouldBeEmpty();
+        result.ShouldSucceed().ArticlesCount.ShouldBe(0);
     }
 }

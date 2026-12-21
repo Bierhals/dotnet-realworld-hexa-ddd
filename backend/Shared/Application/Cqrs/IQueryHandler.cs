@@ -1,11 +1,11 @@
 using System.Threading;
 using System.Threading.Tasks;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Shared.Application.Cqrs;
 
 public interface IQueryHandler<in TQuery, TResponse>
     where TQuery : IQuery<TResponse>
 {
-    public Task<ErrorOr<TResponse>> Handle(TQuery query, CancellationToken cancellationToken);
+    public Task<Result<TResponse>> Handle(TQuery query, CancellationToken cancellationToken);
 }

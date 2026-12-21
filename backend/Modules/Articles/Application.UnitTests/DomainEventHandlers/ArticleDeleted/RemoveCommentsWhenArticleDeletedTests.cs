@@ -26,7 +26,7 @@ public class RemoveCommentsWhenArticleDeletedTests
             CommentId.From(number),
             articleId,
             TestUsers.UserId("bob"),
-            CommentBody.Create("nice one").Value,
+            CommentBody.Create("nice one").ShouldSucceed(),
             CommentedAt));
 
     [Fact]

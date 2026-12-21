@@ -19,10 +19,10 @@ public class RegisterUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         var user = usersRepository.Users.ShouldHaveSingleItem();
         user.Username.Value.ShouldBe("jake");
-        result.Value.ShouldBe(user.Id.Value);
+        result.ShouldSucceed().ShouldBe(user.Id.Value);
     }
 
     [Fact]
@@ -47,8 +47,7 @@ public class RegisterUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.NotUniqueEmail");
+        result.ShouldFail().Code.ShouldBe("User.NotUniqueEmail");
     }
 
     [Fact]
@@ -61,8 +60,7 @@ public class RegisterUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.NotUniqueUsername");
+        result.ShouldFail().Code.ShouldBe("User.NotUniqueUsername");
     }
 
     [Fact]
@@ -74,7 +72,7 @@ public class RegisterUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeTrue();
+        result.ShouldFail();
         usersRepository.Users.ShouldBeEmpty();
     }
 
@@ -82,5 +80,5 @@ public class RegisterUserHandlerTests
         new(new FakeUnitOfWork(), usersRepository, new(usersRepository), new(usersRepository), new FakePasswordHasher());
 
     private static User RegisterUser(string email, string username) =>
-        User.RegisterNewUser(UserEmail.Create(email).Value, Username.Create(username).Value, "hashed-password");
+        User.RegisterNewUser(UserEmail.Create(email).ShouldSucceed(), Username.Create(username).ShouldSucceed(), "hashed-password");
 }

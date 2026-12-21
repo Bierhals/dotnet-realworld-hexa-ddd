@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Conduit.Articles.Application.Commands.DeleteArticle;
 using Conduit.Articles.Application.UnitTests.TestDoubles;
 using Conduit.Articles.Domain.Events;
-using ErrorOr;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Articles.Application.UnitTests.Commands.DeleteArticle;
@@ -14,7 +14,7 @@ public class DeleteArticleHandlerTests
     private readonly FakeArticlesRepository _articles = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
 
-    private Task<ErrorOr<Success>> Delete(string slug, string? requester = "alice") =>
+    private Task<Result<Success>> Delete(string slug, string? requester = "alice") =>
         new DeleteArticleHandler(_articles, _unitOfWork, new StubCurrentUserAccessor(requester))
             .Handle(new DeleteArticleCommand { Slug = slug }, CancellationToken.None);
 
@@ -25,7 +25,7 @@ public class DeleteArticleHandlerTests
 
         var result = await Delete("how-to-train-your-dragon");
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         _articles.Articles.ShouldBeEmpty();
         _unitOfWork.SaveCount.ShouldBe(1);
     }
@@ -48,8 +48,7 @@ public class DeleteArticleHandlerTests
 
         var result = await Delete("how-to-train-your-dragon", requester: "bob");
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorType.Forbidden);
+        result.ShouldFail().ShouldBeOfType<ForbiddenError>();
         _articles.Articles.ShouldHaveSingleItem();
     }
 
@@ -58,6 +57,6 @@ public class DeleteArticleHandlerTests
     {
         var result = await Delete("no-such-article");
 
-        result.FirstError.Type.ShouldBe(ErrorType.NotFound);
+        result.ShouldFail().ShouldBeOfType<NotFoundError>();
     }
 }

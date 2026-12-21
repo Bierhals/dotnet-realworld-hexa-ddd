@@ -13,9 +13,8 @@ public class UserFollowTests
 
         var result = UserFollow.Create(followedUserId, followerUserId);
 
-        result.IsError.ShouldBeFalse();
-        result.Value.FollowedUserId.ShouldBe(followedUserId);
-        result.Value.FollowerUserId.ShouldBe(followerUserId);
+        result.ShouldSucceed().FollowedUserId.ShouldBe(followedUserId);
+        result.ShouldSucceed().FollowerUserId.ShouldBe(followerUserId);
     }
 
     [Fact]
@@ -26,7 +25,7 @@ public class UserFollowTests
 
         var result = UserFollow.Create(followedUserId, followerUserId);
 
-        var raisedEvent = result.Value.DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<UserFollowedDomainEvent>();
+        var raisedEvent = result.ShouldSucceed().DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<UserFollowedDomainEvent>();
         raisedEvent.FollowedUserId.ShouldBe(followedUserId.Value);
         raisedEvent.FollowerUserId.ShouldBe(followerUserId.Value);
     }
@@ -38,8 +37,7 @@ public class UserFollowTests
 
         var result = UserFollow.Create(userId, userId);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("UserFollow.SelfFollow");
+        result.ShouldFail().Code.ShouldBe("UserFollow.SelfFollow");
     }
 
     [Fact]
@@ -47,7 +45,7 @@ public class UserFollowTests
     {
         var followedUserId = UserId.New();
         var followerUserId = UserId.New();
-        var userFollow = UserFollow.Create(followedUserId, followerUserId).Value;
+        var userFollow = UserFollow.Create(followedUserId, followerUserId).ShouldSucceed();
         userFollow.ClearDomainEvents();
 
         userFollow.Unfollow();

@@ -59,7 +59,6 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
         builder.UseWolverine(options =>
         {
             options.PersistMessagesWithSqlite(ConnectionString);
-            options.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
             options.Durability.MessageIdentity = MessageIdentity.IdAndDestination;
             options.Policies.AutoApplyTransactions();
             options.Policies.UseDurableLocalQueues();
@@ -179,8 +178,8 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
         using var secondScope = _host.Services.CreateScope();
         var first = await FindAsync(firstScope.ServiceProvider.GetRequiredService<IArticlesRepository>(), "dragons");
         var second = await FindAsync(secondScope.ServiceProvider.GetRequiredService<IArticlesRepository>(), "dragons");
-        first.Edit(Author, ArticleTitle.Create("Dragons, first edit").Value, description: null, body: null, tagNames: null, DateTime.UtcNow);
-        second.Edit(Author, ArticleTitle.Create("Dragons, second edit").Value, description: null, body: null, tagNames: null, DateTime.UtcNow);
+        first.Edit(Author, ArticleTitle.Create("Dragons, first edit").ShouldSucceed(), description: null, body: null, tagNames: null, DateTime.UtcNow);
+        second.Edit(Author, ArticleTitle.Create("Dragons, second edit").ShouldSucceed(), description: null, body: null, tagNames: null, DateTime.UtcNow);
 
         await _host.TrackActivity().Timeout(TimeSpan.FromSeconds(30)).ExecuteAndWaitAsync((Func<IMessageContext, Task>)(async _ =>
             await firstScope.ServiceProvider.GetRequiredService<ArticlesUnitOfWork>()
@@ -217,7 +216,7 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
                 ArticleTitle.Rehydrate(title),
                 ArticleDescription.Rehydrate("a description"),
                 ArticleBody.Rehydrate("a body"),
-                [.. tagNames.Select(name => TagName.Create(name).Value)],
+                [.. tagNames.Select(name => TagName.Create(name).ShouldSucceed())],
                 DateTime.UtcNow));
 
             await unitOfWork.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -233,8 +232,8 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
                 title: null,
                 description: null,
                 body: null,
-                [.. tagNames.Select(name => TagName.Create(name).Value)],
-                DateTime.UtcNow).IsError.ShouldBeFalse();
+                [.. tagNames.Select(name => TagName.Create(name).ShouldSucceed())],
+                DateTime.UtcNow).ShouldSucceed();
 
             await unitOfWork.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
@@ -244,7 +243,7 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
         {
             var article = await FindAsync(articles, slug);
 
-            article.Delete(Author).IsError.ShouldBeFalse();
+            article.Delete(Author).ShouldSucceed();
             articles.Remove(article);
 
             await unitOfWork.SaveChangesAsync(TestContext.Current.CancellationToken);

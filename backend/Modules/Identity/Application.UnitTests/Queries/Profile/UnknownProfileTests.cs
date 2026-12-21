@@ -15,7 +15,7 @@ public class UnknownProfileTests
     {
         var result = Username.Create(ProfileDto.UnknownUsername);
 
-        result.IsError.ShouldBeTrue();
+        result.ShouldFail();
     }
 
     [Fact]

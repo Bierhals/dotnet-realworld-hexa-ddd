@@ -6,7 +6,7 @@ using Conduit.Articles.Domain;
 using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Shared.Application;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Articles.Application.Commands.CreateComment;
 
@@ -18,20 +18,18 @@ public sealed class CreateCommentHandler(
     IProfileReader profileReader,
     ICurrentUserAccessor currentUserAccessor) : ICommandHandler<CreateCommentCommand, CommentReadModel>
 {
-    public async Task<ErrorOr<CommentReadModel>> Handle(
+    public async Task<Result<CommentReadModel>> Handle(
         CreateCommentCommand command,
         CancellationToken cancellationToken)
     {
-        var author = CurrentUser.Resolve(currentUserAccessor);
-        if (author.IsError)
+        if (!CurrentUser.Resolve(currentUserAccessor).TryGetValue(out var author, out var error))
         {
-            return author.Errors;
+            return error;
         }
 
-        var body = CommentBody.Create(command.Body);
-        if (body.IsError)
+        if (!CommentBody.Create(command.Body).TryGetValue(out var body, out error))
         {
-            return body.Errors;
+            return error;
         }
 
         // Only the article's identity is needed here - a comment is its own aggregate and never
@@ -45,7 +43,7 @@ public sealed class CreateCommentHandler(
         }
 
         var commentId = await commentNumberGenerator.NextAsync(cancellationToken);
-        var comment = Comment.Post(commentId, articleId.Value, author.Value, body.Value, DateTime.UtcNow);
+        var comment = Comment.Post(commentId, articleId.Value, author, body, DateTime.UtcNow);
 
         commentsRepository.Add(comment);
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -58,7 +56,7 @@ public sealed class CreateCommentHandler(
                 comment.UpdatedAtUtc,
                 comment.AuthorId.Value)],
             profileReader,
-            author.Value.Value,
+            author.Value,
             cancellationToken);
 
         return readModels.First();

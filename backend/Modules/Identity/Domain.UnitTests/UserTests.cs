@@ -9,8 +9,8 @@ public class UserTests
     [Fact]
     public void Registering_a_new_user_sets_its_profile_data()
     {
-        var email = UserEmail.Create("jake@jake.jake").Value;
-        var username = Username.Create("jake").Value;
+        var email = UserEmail.Create("jake@jake.jake").ShouldSucceed();
+        var username = Username.Create("jake").ShouldSucceed();
 
         var user = User.RegisterNewUser(email, username, "hashed-password");
 
@@ -24,8 +24,8 @@ public class UserTests
     [Fact]
     public void Registering_a_new_user_raises_a_new_user_registered_event()
     {
-        var email = UserEmail.Create("jake@jake.jake").Value;
-        var username = Username.Create("jake").Value;
+        var email = UserEmail.Create("jake@jake.jake").ShouldSucceed();
+        var username = Username.Create("jake").ShouldSucceed();
 
         var user = User.RegisterNewUser(email, username, "hashed-password");
 
@@ -52,11 +52,11 @@ public class UserTests
     {
         var user = RegisterUser(username: "jake");
         user.ClearDomainEvents();
-        var newUsername = Username.Create("jakey").Value;
+        var newUsername = Username.Create("jakey").ShouldSucceed();
 
         var result = user.ChangeUsername(newUsername);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         user.Username.ShouldBe(newUsername);
         var raisedEvent = user.DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<UsernameChangedDomainEvent>();
         raisedEvent.PreviousUsername.ShouldBe("jake");
@@ -67,12 +67,11 @@ public class UserTests
     public void Changing_the_username_to_the_current_one_is_rejected()
     {
         var user = RegisterUser(username: "jake");
-        var sameUsername = Username.Create("jake").Value;
+        var sameUsername = Username.Create("jake").ShouldSucceed();
 
         var result = user.ChangeUsername(sameUsername);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.UsernameNotChanged");
+        result.ShouldFail().Code.ShouldBe("User.UsernameNotChanged");
         user.Username.ShouldBe(sameUsername);
     }
 
@@ -81,11 +80,11 @@ public class UserTests
     {
         var user = RegisterUser(email: "jake@jake.jake");
         user.ClearDomainEvents();
-        var newEmail = UserEmail.Create("jake@newmail.com").Value;
+        var newEmail = UserEmail.Create("jake@newmail.com").ShouldSucceed();
 
         var result = user.ChangeEmail(newEmail);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         user.Email.ShouldBe(newEmail);
         var raisedEvent = user.DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<EmailChangedDomainEvent>();
         raisedEvent.Username.ShouldBe(user.Username.Value);
@@ -96,12 +95,11 @@ public class UserTests
     public void Changing_the_email_to_the_current_one_is_rejected()
     {
         var user = RegisterUser(email: "jake@jake.jake");
-        var sameEmail = UserEmail.Create("jake@jake.jake").Value;
+        var sameEmail = UserEmail.Create("jake@jake.jake").ShouldSucceed();
 
         var result = user.ChangeEmail(sameEmail);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Code.ShouldBe("User.EmailNotChanged");
+        result.ShouldFail().Code.ShouldBe("User.EmailNotChanged");
         user.Email.ShouldBe(sameEmail);
     }
 
@@ -134,7 +132,7 @@ public class UserTests
     {
         var user = RegisterUser();
         user.ClearDomainEvents();
-        var image = UserImage.Create("https://example.com/avatar.png").Value;
+        var image = UserImage.Create("https://example.com/avatar.png").ShouldSucceed();
 
         user.ChangeImage(image);
 
@@ -147,7 +145,7 @@ public class UserTests
     public void Clearing_the_image_removes_the_previous_value()
     {
         var user = RegisterUser();
-        user.ChangeImage(UserImage.Create("https://example.com/avatar.png").Value);
+        user.ChangeImage(UserImage.Create("https://example.com/avatar.png").ShouldSucceed());
 
         user.ChangeImage(null);
 
@@ -155,5 +153,5 @@ public class UserTests
     }
 
     private static User RegisterUser(string email = "jake@jake.jake", string username = "jake") =>
-        User.RegisterNewUser(UserEmail.Create(email).Value, Username.Create(username).Value, "hashed-password");
+        User.RegisterNewUser(UserEmail.Create(email).ShouldSucceed(), Username.Create(username).ShouldSucceed(), "hashed-password");
 }

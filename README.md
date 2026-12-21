@@ -24,7 +24,7 @@ See [docs/README.md](docs/README.md) for the documented Modulith architecture, m
 
 Backend:
 
-- .NET 10
+- .NET 11
 - ASP.NET Core Minimal APIs
 - Entity Framework Core
 - SQLite for simple local API runs

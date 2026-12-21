@@ -5,32 +5,32 @@ using Conduit.Identity.Domain;
 using Conduit.Identity.Domain.Services;
 using Conduit.Identity.Domain.ValueObjects;
 using Conduit.Shared.Application.Cqrs;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Identity.Application.Commands.RegisterUser;
 
 public sealed class RegisterUserHandler(IUnitOfWork unitOfWork, IUsersRepository usersRepository, UniqueUserEmailValidator uniqueEmailValidator, UniqueUsernameValidator uniqueUsernameValidator, IPasswordHasher passwordHasher) : ICommandHandler<RegisterUserCommand, Guid>
 {
-    public Task<ErrorOr<Guid>> Handle(RegisterUserCommand message, CancellationToken cancellationToken) =>
+    public Task<Result<Guid>> Handle(RegisterUserCommand message, CancellationToken cancellationToken) =>
         ValidateEmailAsync(message.Email, cancellationToken)
             .ThenAsync(email => ValidateUsernameAsync(message.Username, cancellationToken)
                 .ThenAsync(username => CreateUserAsync(email, username, message.Password, cancellationToken)));
 
-    private Task<ErrorOr<UserEmail>> ValidateEmailAsync(string email, CancellationToken cancellationToken) =>
+    private Task<Result<UserEmail>> ValidateEmailAsync(string email, CancellationToken cancellationToken) =>
         UserEmail.Create(email)
-            .ThenEnsureAsync(async newEmail => await uniqueEmailValidator.IsUniqueAsync(newEmail, ct: cancellationToken).Then(_ => newEmail));
+            .ThenAsync(async newEmail => await uniqueEmailValidator.IsUniqueAsync(newEmail, ct: cancellationToken).Map(_ => newEmail));
 
-    private Task<ErrorOr<Username>> ValidateUsernameAsync(string username, CancellationToken cancellationToken) =>
+    private Task<Result<Username>> ValidateUsernameAsync(string username, CancellationToken cancellationToken) =>
         Username.Create(username)
-            .ThenEnsureAsync(async newUsername => await uniqueUsernameValidator.IsUniqueAsync(newUsername, ct: cancellationToken).Then(_ => newUsername));
+            .ThenAsync(async newUsername => await uniqueUsernameValidator.IsUniqueAsync(newUsername, ct: cancellationToken).Map(_ => newUsername));
 
-    private Task<ErrorOr<Guid>> CreateUserAsync(UserEmail email, Username username, string password, CancellationToken cancellationToken)
+    private async Task<Result<Guid>> CreateUserAsync(UserEmail email, Username username, string password, CancellationToken cancellationToken)
     {
-        var hashedPassword = passwordHasher.Hash(password);
+        var user = User.RegisterNewUser(email, username, passwordHasher.Hash(password));
 
-        return User.RegisterNewUser(email, username, hashedPassword).ToErrorOr()
-            .ThenDoAsync(user => usersRepository.AddAsync(user, cancellationToken))
-            .ThenDoAsync(user => unitOfWork.SaveChangesAsync(cancellationToken))
-            .Then(user => user.Id.Value);
+        await usersRepository.AddAsync(user, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return user.Id.Value;
     }
 }

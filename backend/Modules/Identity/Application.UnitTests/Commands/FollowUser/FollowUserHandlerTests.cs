@@ -5,6 +5,7 @@ using Conduit.Identity.Application.Commands.FollowUser;
 using Conduit.Identity.Application.UnitTests.TestDoubles;
 using Conduit.Identity.Domain;
 using Conduit.Identity.Domain.ValueObjects;
+using Conduit.Shared.Domain;
 using Shouldly;
 
 namespace Conduit.Identity.Application.UnitTests.Commands.FollowUser;
@@ -25,7 +26,7 @@ public class FollowUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         var userFollow = userFollowsRepository.UserFollows.ShouldHaveSingleItem();
         userFollow.FollowedUserId.ShouldBe(target.Id);
         userFollow.FollowerUserId.ShouldBe(follower.Id);
@@ -40,13 +41,13 @@ public class FollowUserHandlerTests
         usersRepository.Add(follower);
         usersRepository.Add(target);
         var userFollowsRepository = new FakeUserFollowsRepository();
-        await userFollowsRepository.AddAsync(UserFollow.Create(target.Id, follower.Id).Value, CancellationToken.None);
+        await userFollowsRepository.AddAsync(UserFollow.Create(target.Id, follower.Id).ShouldSucceed(), CancellationToken.None);
         var handler = CreateHandler(usersRepository, userFollowsRepository, currentUsername: "jake");
         var command = new FollowUserCommand { Username = "john" };
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeFalse();
+        result.ShouldSucceed();
         userFollowsRepository.UserFollows.Count.ShouldBe(1);
     }
 
@@ -70,13 +71,12 @@ public class FollowUserHandlerTests
 
         var result = await handler.Handle(command, CancellationToken.None);
 
-        result.IsError.ShouldBeTrue();
-        result.FirstError.Type.ShouldBe(ErrorOr.ErrorType.NotFound);
+        result.ShouldFail().ShouldBeOfType<NotFoundError>();
     }
 
     private static FollowUserHandler CreateHandler(FakeUsersRepository usersRepository, FakeUserFollowsRepository userFollowsRepository, string? currentUsername) =>
         new(StubCurrentUserAccessor.SignedInAs(usersRepository, currentUsername), usersRepository, userFollowsRepository, new FakeUnitOfWork());
 
     private static User RegisterUser(string username) =>
-        User.RegisterNewUser(UserEmail.Create($"{username}@jake.jake").Value, Username.Create(username).Value, "hashed-password");
+        User.RegisterNewUser(UserEmail.Create($"{username}@jake.jake").ShouldSucceed(), Username.Create(username).ShouldSucceed(), "hashed-password");
 }

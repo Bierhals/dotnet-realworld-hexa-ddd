@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Conduit.Identity.Application.Queries.CurrentUser;
 using Conduit.Identity.Application.Queries.Profile;
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Identity.Application.UnitTests.TestDoubles;
 
@@ -26,18 +26,18 @@ internal sealed class FakeUsersReadRepository : IUsersReadRepository
     public void AddFollow(string followerUsername, string followedUsername) =>
         _follows.Add((IdOf(followerUsername), IdOf(followedUsername)));
 
-    public Task<ErrorOr<User>> GetByIdAsync(Guid userId, CancellationToken ct = default) =>
-        Task.FromResult<ErrorOr<User>>(_users.TryGetValue(userId, out var user) ? user : Error.NotFound("User.NotFound"));
+    public Task<Result<User>> GetByIdAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult<Result<User>>(_users.TryGetValue(userId, out var user) ? user : Error.NotFound("User.NotFound", "No user was found."));
 
-    public Task<ErrorOr<Profile>> GetProfileAsync(string username, Guid? viewerId, CancellationToken ct = default)
+    public Task<Result<Profile>> GetProfileAsync(string username, Guid? viewerId, CancellationToken ct = default)
     {
         var entry = _users.SingleOrDefault(u => u.Value.Username == username);
         if (entry.Value is null)
         {
-            return Task.FromResult<ErrorOr<Profile>>(Error.NotFound("User.NotFound"));
+            return Task.FromResult<Result<Profile>>(Error.NotFound("User.NotFound", "No user was found."));
         }
 
-        return Task.FromResult<ErrorOr<Profile>>(ToProfile(entry.Key, entry.Value, viewerId));
+        return Task.FromResult<Result<Profile>>(ToProfile(entry.Key, entry.Value, viewerId));
     }
 
     public Task<IReadOnlyDictionary<Guid, Profile>> GetProfilesAsync(IReadOnlyCollection<Guid> userIds, Guid? viewerId, CancellationToken ct = default)

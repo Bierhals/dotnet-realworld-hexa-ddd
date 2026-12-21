@@ -1,4 +1,4 @@
-using ErrorOr;
+using Conduit.Shared.Domain;
 
 namespace Conduit.Identity.Domain.Services;
 
@@ -11,7 +11,7 @@ public sealed class UserLoginValidator
         _hasher = hasher;
     }
 
-    public ErrorOr<Success> Validate(User user, string plainPassword)
+    public Result<Success> Validate(User user, string plainPassword)
     {
         var isValid = _hasher.Verify(plainPassword, user.PasswordHash);
 

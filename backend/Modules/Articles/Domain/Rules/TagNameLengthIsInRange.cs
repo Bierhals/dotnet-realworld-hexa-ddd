@@ -1,5 +1,4 @@
 using Conduit.Shared.Domain;
-using ErrorOr;
 
 namespace Conduit.Articles.Domain.Rules;
 
@@ -7,7 +6,7 @@ public sealed class TagNameLengthIsInRange(string tagName) : IBusinessRule
 {
     public const int MaximumLength = 64;
 
-    public ErrorOr<Success> Check()
+    public Result<Success> Check()
     {
         if (string.IsNullOrWhiteSpace(tagName))
         {

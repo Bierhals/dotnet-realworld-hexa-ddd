@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared test helpers used by the test projects. Contains no tests of its own. -->
+
+  <ItemGroup>
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Domain/Conduit.Shared.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
