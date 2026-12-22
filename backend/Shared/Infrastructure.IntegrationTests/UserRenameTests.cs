@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
 using System.IO;
 using System.Threading.Tasks;
 using Conduit.Articles.Application;
@@ -30,8 +29,6 @@ using Conduit.Shared.Domain;
 using Conduit.Shared.Infrastructure.Messaging;
 using Conduit.Shared.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -90,10 +87,9 @@ public sealed class UserRenameTests : IAsyncLifetime
         // be a real file, and its tables have to exist before Wolverine starts.
         using (var scope = _host.Services.CreateScope())
         {
-            CreateModuleTables(scope.ServiceProvider.GetRequiredService<IdentityDbContext>());
+            await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.MigrateAsync();
             var articlesDbContext = scope.ServiceProvider.GetRequiredService<ArticlesDbContext>();
-            CreateModuleTables(articlesDbContext);
-            ArticlesInfrastructureInitializer.EnsureCommentNumbersReady(articlesDbContext);
+            await articlesDbContext.Database.MigrateAsync();
         }
 
         await _host.StartAsync();
@@ -297,25 +293,6 @@ public sealed class UserRenameTests : IAsyncLifetime
 
     // The same guard the host uses: whichever module runs first creates the database, and each one
     // creates its own tables unless they exist already.
-    private static void CreateModuleTables(DbContext moduleDbContext)
-    {
-        var creator = moduleDbContext.GetService<IRelationalDatabaseCreator>();
-
-        if (!creator.Exists())
-        {
-            creator.Create();
-        }
-
-        try
-        {
-            creator.CreateTables();
-        }
-        catch (DbException)
-        {
-            // The module's tables already exist.
-        }
-    }
-
     /// <summary>
     /// Stands in for the signed-in user of a request.
     /// </summary>

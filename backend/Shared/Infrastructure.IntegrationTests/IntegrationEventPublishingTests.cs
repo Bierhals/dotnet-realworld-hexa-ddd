@@ -73,7 +73,7 @@ public sealed class IntegrationEventPublishingTests : IAsyncLifetime
         // and EnsureCreated skips a database that already has any table in it.
         using (var scope = _host.Services.CreateScope())
         {
-            await scope.ServiceProvider.GetRequiredService<ArticlesDbContext>().Database.EnsureCreatedAsync();
+            await scope.ServiceProvider.GetRequiredService<ArticlesDbContext>().Database.MigrateAsync();
         }
 
         await _host.StartAsync();

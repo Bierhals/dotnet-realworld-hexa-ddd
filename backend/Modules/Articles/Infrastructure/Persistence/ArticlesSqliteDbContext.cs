@@ -6,8 +6,11 @@ namespace Conduit.Articles.Infrastructure.Persistence;
 public sealed class ArticlesSqliteDbContext(DbContextOptions<ArticlesSqliteDbContext> options)
     : ArticlesDbContext(options)
 {
+    // SQLite has no schemas, so the module name in the table name keeps the histories apart.
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
-        options.UseSqlite(connectionString);
+        options.UseSqlite(
+            connectionString,
+            provider => provider.MigrationsHistoryTable("__EFMigrationsHistory_Articles"));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -20,6 +23,14 @@ public sealed class ArticlesSqliteDbContext(DbContextOptions<ArticlesSqliteDbCon
             builder.HasKey(counter => counter.Id);
             builder.Property(counter => counter.Id).ValueGeneratedNever();
             builder.Property(counter => counter.NextValue).IsRequired();
+
+            // Starts at zero because the generator increments before it reads, so the first comment
+            // gets number one.
+            builder.HasData(new CommentNumberCounter
+            {
+                Id = CommentNumberCounter.SingletonId,
+                NextValue = 0,
+            });
         });
     }
 }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,8 +14,6 @@ using Conduit.Tags.Core.Application;
 using Conduit.Tags.Core.Infrastructure;
 using Conduit.Tags.Core.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -79,8 +76,8 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
         // be a real file, and its tables have to exist before Wolverine starts.
         using (var scope = _host.Services.CreateScope())
         {
-            CreateModuleTables(scope.ServiceProvider.GetRequiredService<ArticlesDbContext>());
-            CreateModuleTables(scope.ServiceProvider.GetRequiredService<TagsDbContext>());
+            await scope.ServiceProvider.GetRequiredService<ArticlesDbContext>().Database.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<TagsDbContext>().Database.MigrateAsync();
         }
 
         await _host.StartAsync();
@@ -276,26 +273,5 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
         var tags = await context.Tags.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
 
         return tags.ToDictionary(tag => tag.Id.Value, tag => tag.ReferenceCount);
-    }
-
-    // The same guard the host uses: whichever module runs first creates the database, and each one
-    // creates its own tables unless they exist already.
-    private static void CreateModuleTables(DbContext moduleDbContext)
-    {
-        var creator = moduleDbContext.GetService<IRelationalDatabaseCreator>();
-
-        if (!creator.Exists())
-        {
-            creator.Create();
-        }
-
-        try
-        {
-            creator.CreateTables();
-        }
-        catch (DbException)
-        {
-            // The module's tables already exist.
-        }
     }
 }

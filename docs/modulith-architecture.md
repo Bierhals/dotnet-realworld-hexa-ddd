@@ -354,6 +354,9 @@ the "no module reads another module's tables directly" rule
 verify: a module simply has no `DbSet`/migration access to another module's
 schema.
 
+Each module also has its own migrations and migration history, see
+[Database Migrations](database-migrations.md).
+
 ## 8. Concrete Module Cut for This Project
 
 Based on the RealWorld domain, this project uses three modules:

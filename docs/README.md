@@ -11,6 +11,7 @@ you're new to the project.
 | [DDD Patterns](ddd-patterns.md) | The DDD tactical building blocks used in the Domain layer (Value Object, Entity, Aggregate Root, Domain Event, Business Rule, Domain Service, Repository, Factory, Unit of Work), and the rule that tactical DDD should be reserved for Core subdomains. |
 | [Domain Events](domain-events.md) | How domain events become integration events for other modules, how a module reacts to its own domain events, and the delivery guarantees. |
 | [Patterns and Rules](patterns-and-rules.md) | CQRS/Mediator, Response Mapping, and other cross-cutting patterns (Decorator, Interceptor, Strategy) that aren't DDD-specific, plus a set of project-wide naming and design rules. |
+| [Database Migrations](database-migrations.md) | How each module's EF Core migrations are organized per database, how to add one, and how they are applied locally and when published. |
 | [Testing Guidelines](testing-guidelines.md) | Guidance for Unit and Integration tests (Classic/Chicago style), test double rules, and the repository's testing checklist. |
 
 Each document links to the others where relevant — follow the cross-links for

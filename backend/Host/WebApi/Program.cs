@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
 using System.Linq;
 using System.Threading.Tasks;
 using Conduit.Articles.Api;
@@ -27,9 +26,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -250,33 +246,24 @@ app.MapScalarApiReference(
 
 using (var scope = app.Services.CreateScope())
 {
-    // The module contexts can share one physical database, so each of them creates its own tables
-    // behind a guard of its own - see CreateModuleTables.
-    CreateModuleTables(scope.ServiceProvider.GetRequiredService<IdentityDbContext>());
-    CreateModuleTables(scope.ServiceProvider.GetRequiredService<TagsDbContext>());
-    CreateModuleTables(scope.ServiceProvider.GetRequiredService<ArticlesDbContext>());
-
-    ArticlesInfrastructureInitializer.EnsureCommentNumbersReady(
-        scope.ServiceProvider.GetRequiredService<ArticlesDbContext>());
+    PrepareDatabase(scope.ServiceProvider.GetRequiredService<IdentityDbContext>());
+    PrepareDatabase(scope.ServiceProvider.GetRequiredService<TagsDbContext>());
+    PrepareDatabase(scope.ServiceProvider.GetRequiredService<ArticlesDbContext>());
 }
 
-static void CreateModuleTables(DbContext moduleDbContext)
+// SQLite is the "just run the API" setup, so the API migrates it itself. On PostgreSQL the migrations
+// are a step of their own that runs before the API (see docs/database-migrations.md); here we only
+// make sure it has happened.
+void PrepareDatabase(DbContext moduleDbContext)
 {
-    var creator = moduleDbContext.GetService<IRelationalDatabaseCreator>();
-
-    // Whichever module runs first has to bring the physical database into existence.
-    if (!creator.Exists())
+    if (provider == DatabaseProvider.Sqlite)
     {
-        creator.Create();
+        moduleDbContext.Database.Migrate();
     }
-
-    try
+    else if (moduleDbContext.Database.GetPendingMigrations().Any())
     {
-        creator.CreateTables();
-    }
-    catch (DbException)
-    {
-        // The module's tables already exist from a previous run.
+        throw new InvalidOperationException(
+            $"{moduleDbContext.GetType().Name} has pending migrations. Apply them before starting the API.");
     }
 }
 
