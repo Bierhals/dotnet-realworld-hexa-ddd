@@ -10,6 +10,7 @@ using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Articles.Infrastructure;
 using Conduit.Articles.Infrastructure.Persistence;
 using Conduit.Shared.Infrastructure.Messaging;
+using Conduit.Shared.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -48,7 +49,7 @@ public sealed class ArticleDeletionCleanupTests : IAsyncLifetime
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
-        builder.Services.AddArticlesPersistence(options => options.UseSqlite(ConnectionString));
+        builder.Services.AddArticlesPersistence(DatabaseProvider.Sqlite, ConnectionString);
         builder.Services.AddArticlesApplication();
 
         // Mirrors the host's Wolverine setup.

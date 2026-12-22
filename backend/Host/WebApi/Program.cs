@@ -15,6 +15,7 @@ using Conduit.Identity.Infrastructure.Persistence;
 using Conduit.Shared.Application.Optional;
 using Conduit.Shared.Infrastructure.ErrorHandling;
 using Conduit.Shared.Infrastructure.Messaging;
+using Conduit.Shared.Infrastructure.Persistence;
 using Conduit.Tags.Core.Api;
 using Conduit.Tags.Core.Application;
 using Conduit.Tags.Core.Infrastructure;
@@ -58,29 +59,23 @@ builder.Services.AddIdentityApplication();
 builder.Services.AddTagsApplication();
 builder.Services.AddArticlesApplication();
 
-var usePostgres = databaseProvider.ToLowerInvariant().Trim().Equals("postgresql", StringComparison.Ordinal);
+var provider = databaseProvider.ToLowerInvariant().Trim() switch
+{
+    "postgresql" => DatabaseProvider.Npgsql,
+    "sqlite" => DatabaseProvider.Sqlite,
+    _ => throw new InvalidOperationException("Database provider unknown. Please check configuration"),
+};
+var usePostgres = provider == DatabaseProvider.Npgsql;
 
 if (usePostgres)
 {
     connectionString = builder.Configuration.GetConnectionString("conduit-db")
         ?? throw new InvalidOperationException("Connection string 'conduit-db' is not configured.");
+}
 
-    builder.Services.AddIdentityPersistence(options => options.UseNpgsql(connectionString));
-    builder.Services.AddTagsPersistence(options => options.UseNpgsql(connectionString));
-    builder.Services.AddArticlesPersistence(options => options.UseNpgsql(connectionString));
-}
-else if (databaseProvider.ToLowerInvariant().Trim().Equals("sqlite", StringComparison.Ordinal))
-{
-    builder.Services.AddIdentityPersistence(options => options.UseSqlite(connectionString));
-    builder.Services.AddTagsPersistence(options => options.UseSqlite(connectionString));
-    builder.Services.AddArticlesPersistence(options => options.UseSqlite(connectionString));
-}
-else
-{
-    throw new InvalidOperationException(
-        "Database provider unknown. Please check configuration"
-    );
-}
+builder.Services.AddIdentityPersistence(provider, connectionString);
+builder.Services.AddTagsPersistence(provider, connectionString);
+builder.Services.AddArticlesPersistence(provider, connectionString);
 
 // Provider-independent, unlike the persistence registrations above.
 builder.Services.AddIdentitySecurity();

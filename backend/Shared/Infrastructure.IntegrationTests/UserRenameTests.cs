@@ -28,6 +28,7 @@ using Conduit.Shared.Application.Cqrs;
 using Conduit.Shared.Application.Optional;
 using Conduit.Shared.Domain;
 using Conduit.Shared.Infrastructure.Messaging;
+using Conduit.Shared.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -68,10 +69,10 @@ public sealed class UserRenameTests : IAsyncLifetime
         builder.Services.AddSingleton<ICurrentUserAccessor>(_currentUser);
         builder.Services.AddSingleton<ITokenGenerator, StubTokenGenerator>();
         builder.Services.AddIdentityApplication();
-        builder.Services.AddIdentityPersistence(options => options.UseSqlite(ConnectionString));
+        builder.Services.AddIdentityPersistence(DatabaseProvider.Sqlite, ConnectionString);
         builder.Services.AddIdentitySecurity();
         builder.Services.AddArticlesApplication();
-        builder.Services.AddArticlesPersistence(options => options.UseSqlite(ConnectionString));
+        builder.Services.AddArticlesPersistence(DatabaseProvider.Sqlite, ConnectionString);
         builder.Services.AddArticlesAdapters();
 
         // The units of work save through Wolverine's outbox, so Wolverine has to run.

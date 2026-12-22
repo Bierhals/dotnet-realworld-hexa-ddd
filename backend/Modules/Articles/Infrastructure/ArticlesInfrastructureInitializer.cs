@@ -13,7 +13,7 @@ public static class ArticlesInfrastructureInitializer
     /// </summary>
     public static void EnsureCommentNumbersReady(ArticlesDbContext dbContext)
     {
-        if (ArticlesDbContext.SupportsSequences(dbContext.Database.ProviderName))
+        if (dbContext is not ArticlesSqliteDbContext)
         {
             return;
         }

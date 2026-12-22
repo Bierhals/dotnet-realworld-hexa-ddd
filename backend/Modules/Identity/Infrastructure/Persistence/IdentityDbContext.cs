@@ -3,7 +3,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conduit.Identity.Infrastructure.Persistence;
 
-public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> options)
+/// <summary>
+/// The model both database providers share. What only one of them needs belongs in
+/// <see cref="IdentitySqliteDbContext"/> or <see cref="IdentityNpgsqlDbContext"/>. Everything else in the module
+/// depends on this type only.
+/// </summary>
+public abstract class IdentityDbContext(DbContextOptions options)
     : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();

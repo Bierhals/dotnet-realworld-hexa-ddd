@@ -254,9 +254,9 @@ builder.Services.AddIdentityApplication();
 builder.Services.AddTagsApplication();
 builder.Services.AddArticlesApplication();
 
-builder.Services.AddIdentityPersistence(options => options.UseNpgsql(connectionString));
-builder.Services.AddTagsPersistence(options => options.UseNpgsql(connectionString));
-builder.Services.AddArticlesPersistence(options => options.UseNpgsql(connectionString));
+builder.Services.AddIdentityPersistence(provider, connectionString);
+builder.Services.AddTagsPersistence(provider, connectionString);
+builder.Services.AddArticlesPersistence(provider, connectionString);
 
 // Concerns that are neither a use case nor persistence
 builder.Services.AddIdentitySecurity();  // password hashing

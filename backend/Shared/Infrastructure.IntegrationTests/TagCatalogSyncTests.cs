@@ -10,6 +10,7 @@ using Conduit.Articles.Domain.ValueObjects;
 using Conduit.Articles.Infrastructure;
 using Conduit.Articles.Infrastructure.Persistence;
 using Conduit.Shared.Infrastructure.Messaging;
+using Conduit.Shared.Infrastructure.Persistence;
 using Conduit.Tags.Core.Application;
 using Conduit.Tags.Core.Infrastructure;
 using Conduit.Tags.Core.Infrastructure.Persistence;
@@ -50,8 +51,8 @@ public sealed class TagCatalogSyncTests : IAsyncLifetime
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
-        builder.Services.AddArticlesPersistence(options => options.UseSqlite(ConnectionString));
-        builder.Services.AddTagsPersistence(options => options.UseSqlite(ConnectionString));
+        builder.Services.AddArticlesPersistence(DatabaseProvider.Sqlite, ConnectionString);
+        builder.Services.AddTagsPersistence(DatabaseProvider.Sqlite, ConnectionString);
         builder.Services.AddTagsApplication();
 
         // Mirrors the host's Wolverine setup - the settings that decide whether a handler can be

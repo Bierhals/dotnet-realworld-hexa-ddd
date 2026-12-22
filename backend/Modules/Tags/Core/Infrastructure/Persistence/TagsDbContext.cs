@@ -3,7 +3,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Conduit.Tags.Core.Infrastructure.Persistence;
 
-public sealed class TagsDbContext(DbContextOptions<TagsDbContext> options) : DbContext(options)
+/// <summary>
+/// The model both database providers share. What only one of them needs belongs in
+/// <see cref="TagsSqliteDbContext"/> or <see cref="TagsNpgsqlDbContext"/>. Everything else in the module
+/// depends on this type only.
+/// </summary>
+public abstract class TagsDbContext(DbContextOptions options) : DbContext(options)
 {
     public DbSet<Tag> Tags => Set<Tag>();
 

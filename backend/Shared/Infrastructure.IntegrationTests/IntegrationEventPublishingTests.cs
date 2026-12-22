@@ -46,8 +46,9 @@ public sealed class IntegrationEventPublishingTests : IAsyncLifetime
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
-        builder.Services.AddDbContextWithWolverineIntegration<ArticlesDbContext>(
-            options => options.UseSqlite(ConnectionString));
+        builder.Services.AddDbContextWithWolverineIntegration<ArticlesSqliteDbContext>(
+            options => ArticlesSqliteDbContext.Configure(options, ConnectionString));
+        builder.Services.AddScoped<ArticlesDbContext, ArticlesSqliteDbContext>();
 
         builder.UseWolverine(options =>
         {
