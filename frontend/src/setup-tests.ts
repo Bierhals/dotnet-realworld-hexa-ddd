@@ -1,4 +1,11 @@
+import { afterAll, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
+
+// The router lazy-loads pages that most tests never wait for. An import still running
+// when the environment is torn down fails the whole run with an EnvironmentTeardownError.
+afterAll(async () => {
+  await vi.dynamicImportSettled()
+})
 
 // Node 22+ ships a built-in localStorage that lacks getItem/setItem/removeItem
 // when --localstorage-file is not set, which overrides happy-dom's implementation.
