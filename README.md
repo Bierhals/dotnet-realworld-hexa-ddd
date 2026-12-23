@@ -53,7 +53,7 @@ dotnet run --project backend/Host/AppHost/Conduit.Host.AppHost.csproj
 The AppHost starts and wires together:
 
 - PostgreSQL
-- the database migrations, which have to succeed before the API starts
+- the database migrations
 - the Conduit API
 - the Vue/Vite frontend
 - a YARP gateway
@@ -66,8 +66,8 @@ The API can also be started directly without Aspire. By default, it uses SQLite 
 dotnet run --project backend/Host/WebApi/Conduit.Host.WebApi.csproj
 ```
 
-The API creates and migrates the SQLite database itself. See
-[Database Migrations](docs/database-migrations.md) for how to change the schema.
+The API creates and migrates the SQLite database itself, see
+[Database Migrations](docs/database-migrations.md).
 
 The API serves its documentation at:
 

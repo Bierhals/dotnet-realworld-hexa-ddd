@@ -6,7 +6,7 @@ namespace Conduit.Identity.Infrastructure.Persistence;
 public sealed class IdentityNpgsqlDbContext(DbContextOptions<IdentityNpgsqlDbContext> options)
     : IdentityDbContext(options)
 {
-    // Every module keeps its own migration history, in its own schema.
+    // Each module has its own migration history.
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
         options.UseNpgsql(
             connectionString,

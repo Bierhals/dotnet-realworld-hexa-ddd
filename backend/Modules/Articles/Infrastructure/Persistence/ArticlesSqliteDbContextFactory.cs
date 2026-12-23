@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace Conduit.Articles.Infrastructure.Persistence;
 
 /// <summary>
-/// Used by <c>dotnet ef</c> only, so that creating a migration needs neither the host nor a database.
+/// Used by <c>dotnet ef</c> only. Adding a migration needs no database.
 /// </summary>
 internal sealed class ArticlesSqliteDbContextFactory : IDesignTimeDbContextFactory<ArticlesSqliteDbContext>
 {

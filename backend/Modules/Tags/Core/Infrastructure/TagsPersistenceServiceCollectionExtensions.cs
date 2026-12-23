@@ -18,9 +18,8 @@ public static class TagsPersistenceServiceCollectionExtensions
         // Registers the context and wires Wolverine's outbox into it, so that integration events
         // can be staged in the same transaction as the tag change they announce.
         //
-        // The second registration in each case has to name the type instead of forwarding with a
-        // lambda, which Wolverine's code generation rejects. It creates its own instance, so nothing
-        // may ask for the provider-specific type directly.
+        // Always inject the abstract type: the provider-specific type would be a second instance.
+        // Forwarding with a lambda would avoid that, but Wolverine's code generation rejects it.
         switch (provider)
         {
             case DatabaseProvider.Sqlite:

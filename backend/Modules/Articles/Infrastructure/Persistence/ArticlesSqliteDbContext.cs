@@ -6,7 +6,7 @@ namespace Conduit.Articles.Infrastructure.Persistence;
 public sealed class ArticlesSqliteDbContext(DbContextOptions<ArticlesSqliteDbContext> options)
     : ArticlesDbContext(options)
 {
-    // SQLite has no schemas, so the module name in the table name keeps the histories apart.
+    // Each module has its own migration history. SQLite has no schemas, so the table name differs.
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
         options.UseSqlite(
             connectionString,
@@ -16,7 +16,7 @@ public sealed class ArticlesSqliteDbContext(DbContextOptions<ArticlesSqliteDbCon
     {
         base.OnModelCreating(modelBuilder);
 
-        // SQLite has no sequences, so a counter table of the same name stands in for one.
+        // SQLite has no sequences, so a counter table replaces it.
         modelBuilder.Entity<CommentNumberCounter>(builder =>
         {
             builder.ToTable(CommentNumbersName, SchemaName);
@@ -24,8 +24,7 @@ public sealed class ArticlesSqliteDbContext(DbContextOptions<ArticlesSqliteDbCon
             builder.Property(counter => counter.Id).ValueGeneratedNever();
             builder.Property(counter => counter.NextValue).IsRequired();
 
-            // Starts at zero because the generator increments before it reads, so the first comment
-            // gets number one.
+            // The generator increments before it reads, so the first comment gets number 1.
             builder.HasData(new CommentNumberCounter
             {
                 Id = CommentNumberCounter.SingletonId,

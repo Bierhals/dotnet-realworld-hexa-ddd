@@ -13,8 +13,7 @@ var postgres = builder.AddPostgres("postgres")
     .WithDataVolume(isReadOnly: false)
     .PublishAsDockerComposeService((_, service) =>
     {
-        // Locally Aspire creates the database and waits until it is ready. Docker Compose has to be
-        // told, or the migrations race against the server's startup and each other.
+        // Docker Compose, unlike Aspire, does not create the database or wait until it is ready.
         service.Environment["POSTGRES_DB"] = databaseName;
         service.Healthcheck = new Healthcheck
         {
@@ -76,12 +75,11 @@ var gateway = builder.AddYarp("gateway")
 
 builder.Build().Run();
 
-// Locally Aspire applies the migrations itself. Publishing turns them into an EF Core migration
-// bundle in a container of its own. Either way the API only starts once they have succeeded.
+// Applies the module's migrations before the API starts: locally with dotnet ef, published with a
+// migration bundle in its own container.
 void AddModuleMigrations(string name, string dbContextTypeName, string projectPath)
 {
-    // The integration would pick the .NET 10 runtime image. The bundles need .NET 11 and, because the
-    // API is their startup project, ASP.NET Core.
+    // The default image has .NET 10. The bundles need .NET 11 and ASP.NET Core.
     const string bundleBaseImage = "mcr.microsoft.com/dotnet/aspnet:11.0";
 
     var migrations = api.AddEFMigrations(name, dbContextTypeName)

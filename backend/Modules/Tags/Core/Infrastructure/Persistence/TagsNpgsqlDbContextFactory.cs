@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace Conduit.Tags.Core.Infrastructure.Persistence;
 
 /// <summary>
-/// Used by <c>dotnet ef</c> only. Creating a migration needs no database; when Aspire applies the
-/// migrations, it passes the connection string in the environment.
+/// Used by <c>dotnet ef</c> only. Aspire sets the connection string when it applies the migrations;
+/// adding one needs no database.
 /// </summary>
 internal sealed class TagsNpgsqlDbContextFactory : IDesignTimeDbContextFactory<TagsNpgsqlDbContext>
 {

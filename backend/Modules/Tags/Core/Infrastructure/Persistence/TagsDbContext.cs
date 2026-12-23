@@ -4,9 +4,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Conduit.Tags.Core.Infrastructure.Persistence;
 
 /// <summary>
-/// The model both database providers share. What only one of them needs belongs in
-/// <see cref="TagsSqliteDbContext"/> or <see cref="TagsNpgsqlDbContext"/>. Everything else in the module
-/// depends on this type only.
+/// The model shared by all databases. Specifics belong in <see cref="TagsSqliteDbContext"/> or
+/// <see cref="TagsNpgsqlDbContext"/>.
 /// </summary>
 public abstract class TagsDbContext(DbContextOptions options) : DbContext(options)
 {

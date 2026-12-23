@@ -30,8 +30,7 @@ dotnet build backend/Conduit.slnx --configuration Release
 # must run from inside backend/ so that global.json is discovered, and pass the solution via --solution)
 cd backend && dotnet test --solution Conduit.slnx
 
-# add an EF Core migration - every model change needs one for SQLite and one for Npgsql,
-# see docs/database-migrations.md
+# add an EF Core migration (one each for SQLite and Npgsql, see docs/database-migrations.md)
 dotnet tool restore
 dotnet ef migrations add <Name> --context ArticlesSqliteDbContext -p backend/Modules/Articles/Infrastructure -s backend/Modules/Articles/Infrastructure -o Persistence/Migrations/Sqlite
 

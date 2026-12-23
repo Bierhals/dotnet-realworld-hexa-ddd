@@ -251,9 +251,8 @@ using (var scope = app.Services.CreateScope())
     PrepareDatabase(scope.ServiceProvider.GetRequiredService<ArticlesDbContext>());
 }
 
-// SQLite is the "just run the API" setup, so the API migrates it itself. On PostgreSQL the migrations
-// are a step of their own that runs before the API (see docs/database-migrations.md); here we only
-// make sure it has happened.
+// The API migrates SQLite itself. PostgreSQL has to be migrated before the API starts, see
+// docs/database-migrations.md.
 void PrepareDatabase(DbContext moduleDbContext)
 {
     if (provider == DatabaseProvider.Sqlite)

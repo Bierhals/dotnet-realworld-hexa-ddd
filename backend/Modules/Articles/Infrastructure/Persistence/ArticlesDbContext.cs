@@ -4,9 +4,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Conduit.Articles.Infrastructure.Persistence;
 
 /// <summary>
-/// The model both database providers share. What only one of them needs belongs in
-/// <see cref="ArticlesSqliteDbContext"/> or <see cref="ArticlesNpgsqlDbContext"/>. Everything else in the module
-/// depends on this type only.
+/// The model shared by all databases. Specifics belong in <see cref="ArticlesSqliteDbContext"/> or
+/// <see cref="ArticlesNpgsqlDbContext"/>.
 /// </summary>
 public abstract class ArticlesDbContext(DbContextOptions options)
     : DbContext(options)

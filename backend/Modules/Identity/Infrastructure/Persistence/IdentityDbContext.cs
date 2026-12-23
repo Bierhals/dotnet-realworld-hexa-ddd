@@ -4,9 +4,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Conduit.Identity.Infrastructure.Persistence;
 
 /// <summary>
-/// The model both database providers share. What only one of them needs belongs in
-/// <see cref="IdentitySqliteDbContext"/> or <see cref="IdentityNpgsqlDbContext"/>. Everything else in the module
-/// depends on this type only.
+/// The model shared by all databases. Specifics belong in <see cref="IdentitySqliteDbContext"/> or
+/// <see cref="IdentityNpgsqlDbContext"/>.
 /// </summary>
 public abstract class IdentityDbContext(DbContextOptions options)
     : DbContext(options)
