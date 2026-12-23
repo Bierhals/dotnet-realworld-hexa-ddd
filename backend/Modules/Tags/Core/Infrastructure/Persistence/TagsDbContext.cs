@@ -10,13 +10,15 @@ namespace Conduit.Tags.Core.Infrastructure.Persistence;
 /// </summary>
 public abstract class TagsDbContext(DbContextOptions options) : DbContext(options)
 {
+    public const string SchemaName = "Tags";
+
     public DbSet<Tag> Tags => Set<Tag>();
 
     public DbSet<ArticleTagUsage> ArticleTagUsages => Set<ArticleTagUsage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasDefaultSchema("Tags");
+        modelBuilder.HasDefaultSchema(SchemaName);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TagsDbContext).Assembly);
     }
 }

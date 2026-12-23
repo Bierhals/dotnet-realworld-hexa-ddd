@@ -11,12 +11,14 @@ namespace Conduit.Identity.Infrastructure.Persistence;
 public abstract class IdentityDbContext(DbContextOptions options)
     : DbContext(options)
 {
+    public const string SchemaName = "Identity";
+
     public DbSet<User> Users => Set<User>();
     public DbSet<UserFollow> UserFollows => Set<UserFollow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasDefaultSchema("Identity");
+        modelBuilder.HasDefaultSchema(SchemaName);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(IdentityDbContext).Assembly);
     }
 }

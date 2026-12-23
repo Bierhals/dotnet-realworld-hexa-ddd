@@ -9,5 +9,5 @@ public sealed class IdentitySqliteDbContext(DbContextOptions<IdentitySqliteDbCon
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
         options.UseSqlite(
             connectionString,
-            provider => provider.MigrationsHistoryTable("__EFMigrationsHistory_Identity"));
+            provider => provider.MigrationsHistoryTable($"__EFMigrationsHistory_{SchemaName}"));
 }

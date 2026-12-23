@@ -10,5 +10,5 @@ public sealed class TagsNpgsqlDbContext(DbContextOptions<TagsNpgsqlDbContext> op
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
         options.UseNpgsql(
             connectionString,
-            provider => provider.MigrationsHistoryTable(HistoryRepository.DefaultTableName, "Tags"));
+            provider => provider.MigrationsHistoryTable(HistoryRepository.DefaultTableName, SchemaName));
 }

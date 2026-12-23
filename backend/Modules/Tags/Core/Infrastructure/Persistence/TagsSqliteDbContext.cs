@@ -9,5 +9,5 @@ public sealed class TagsSqliteDbContext(DbContextOptions<TagsSqliteDbContext> op
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
         options.UseSqlite(
             connectionString,
-            provider => provider.MigrationsHistoryTable("__EFMigrationsHistory_Tags"));
+            provider => provider.MigrationsHistoryTable($"__EFMigrationsHistory_{SchemaName}"));
 }

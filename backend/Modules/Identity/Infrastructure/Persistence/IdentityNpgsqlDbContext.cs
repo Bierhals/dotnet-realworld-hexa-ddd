@@ -10,5 +10,5 @@ public sealed class IdentityNpgsqlDbContext(DbContextOptions<IdentityNpgsqlDbCon
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
         options.UseNpgsql(
             connectionString,
-            provider => provider.MigrationsHistoryTable(HistoryRepository.DefaultTableName, "Identity"));
+            provider => provider.MigrationsHistoryTable(HistoryRepository.DefaultTableName, SchemaName));
 }

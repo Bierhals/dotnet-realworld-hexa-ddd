@@ -10,7 +10,7 @@ public sealed class ArticlesSqliteDbContext(DbContextOptions<ArticlesSqliteDbCon
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
         options.UseSqlite(
             connectionString,
-            provider => provider.MigrationsHistoryTable("__EFMigrationsHistory_Articles"));
+            provider => provider.MigrationsHistoryTable($"__EFMigrationsHistory_{SchemaName}"));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

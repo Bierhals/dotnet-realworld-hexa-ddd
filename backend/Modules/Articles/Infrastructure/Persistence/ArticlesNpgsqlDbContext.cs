@@ -10,7 +10,7 @@ public sealed class ArticlesNpgsqlDbContext(DbContextOptions<ArticlesNpgsqlDbCon
     public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
         options.UseNpgsql(
             connectionString,
-            provider => provider.MigrationsHistoryTable(HistoryRepository.DefaultTableName, "Articles"));
+            provider => provider.MigrationsHistoryTable(HistoryRepository.DefaultTableName, SchemaName));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
