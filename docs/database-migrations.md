@@ -51,12 +51,14 @@ fails when a model has changes without a migration.
 | API only, SQLite | The API itself, on startup. |
 | Aspire, local | One resource per module (`identity-migrations`, ...) runs `dotnet ef database update`. |
 | Aspire, published | One container per module runs an EF Core migration bundle. |
+| API only, PostgreSQL | You, by hand - see [below](#postgresql-without-aspire). |
 
 On PostgreSQL the API never migrates. The AppHost starts it only after all migrations have
 succeeded, and the API refuses to start while migrations are pending.
 
-`aspire publish` writes the bundles to `efmigrations/`, together with a Dockerfile for each and a
-Docker Compose file. A bundle can also be run by hand:
+`aspire publish` writes a Docker Compose file, a Dockerfile per module and the bundles in
+`efmigrations/` to `backend/Host/AppHost/aspire-output/`, which Git ignores. From there, a bundle can
+also be run by hand:
 
 ```bash
 ./efmigrations/articles-migrations --connection "$CONNECTION_STRING"
@@ -64,6 +66,34 @@ Docker Compose file. A bundle can also be run by hand:
 
 This relies on `Aspire.Hosting.EntityFrameworkCore`, which is still a preview package. Keep its
 version in step with the other Aspire packages.
+
+### PostgreSQL without Aspire
+
+Apply the migrations of all three modules before starting the API, and again whenever it reports
+pending migrations. Run from the repository root:
+
+```bash
+CONNECTION_STRING="Host=localhost;Database=conduit-db;Username=postgres;Password=<password>"
+
+dotnet tool restore
+
+dotnet ef database update --context IdentityNpgsqlDbContext --connection "$CONNECTION_STRING" \
+  -p backend/Modules/Identity/Infrastructure -s backend/Modules/Identity/Infrastructure
+
+dotnet ef database update --context TagsNpgsqlDbContext --connection "$CONNECTION_STRING" \
+  -p backend/Modules/Tags/Core -s backend/Modules/Tags/Core
+
+dotnet ef database update --context ArticlesNpgsqlDbContext --connection "$CONNECTION_STRING" \
+  -p backend/Modules/Articles/Infrastructure -s backend/Modules/Articles/Infrastructure
+```
+
+Then start the API against the same database. `env` is needed because the shell does not allow a
+hyphen in a variable name:
+
+```bash
+env DATABASE_PROVIDER=postgresql "ConnectionStrings__conduit-db=$CONNECTION_STRING" \
+  dotnet run --project backend/Host/WebApi/Conduit.Host.WebApi.csproj
+```
 
 ## Databases created before migrations existed
 

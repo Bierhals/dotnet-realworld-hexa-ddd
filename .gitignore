@@ -303,3 +303,6 @@ dist
 dist-ssr
 *.local
 coverage
+
+# Aspire publish output
+aspire-output/

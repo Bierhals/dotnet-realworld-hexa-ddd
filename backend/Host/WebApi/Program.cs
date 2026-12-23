@@ -263,7 +263,8 @@ void PrepareDatabase(DbContext moduleDbContext)
     else if (moduleDbContext.Database.GetPendingMigrations().Any())
     {
         throw new InvalidOperationException(
-            $"{moduleDbContext.GetType().Name} has pending migrations. Apply them before starting the API.");
+            $"{moduleDbContext.GetType().Name} has pending migrations. Apply them with 'dotnet ef database update' before "
+            + "starting the API, see docs/database-migrations.md.");
     }
 }
 
