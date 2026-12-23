@@ -30,7 +30,11 @@ var rabbitMq = builder.AddRabbitMQ("rabbitmq")
     .WithDataVolume(isReadOnly: false)
     .WithManagementPlugin();
 
-var api = builder.AddDotnetProject("api", "../WebApi/Conduit.Host.WebApi.csproj")
+// The API's launch profile is for running it without Aspire, which assigns its own endpoints.
+var api = builder.AddDotnetProject(
+        "api",
+        "../WebApi/Conduit.Host.WebApi.csproj",
+        options => options.ExcludeLaunchProfile = true)
     .WithEnvironment("DATABASE_PROVIDER", "postgresql")
     .WithHttpsEndpoint()
     .WithReference(conduitDb)
