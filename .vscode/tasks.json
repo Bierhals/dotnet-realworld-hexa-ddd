@@ -33,6 +33,15 @@
       }
     },
     {
+      "label": "Migrate Database (SQLite)",
+      "type": "shell",
+      "command": "scripts/migrate-database.sh",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    },
+    {
       "label": "Start Frontend",
       "type": "shell",
       "command": "npm",

@@ -38,6 +38,8 @@ dotnet ef migrations add <Name> --context ArticlesSqliteDbContext -p backend/Mod
 dotnet run --project backend/Host/AppHost/Conduit.Host.AppHost.csproj
 
 # run the API only (SQLite, realworld.db); Scalar API docs at /api-docs
+# the script creates or updates the database, the API refuses to start without it
+scripts/migrate-database.sh
 dotnet run --project backend/Host/WebApi/Conduit.Host.WebApi.csproj
 ```
 

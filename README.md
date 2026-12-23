@@ -63,11 +63,12 @@ The AppHost starts and wires together:
 The API can also be started directly without Aspire. By default, it uses SQLite with `realworld.db`.
 
 ```bash
+scripts/migrate-database.sh
 dotnet run --project backend/Host/WebApi/Conduit.Host.WebApi.csproj
 ```
 
-The API creates and migrates the SQLite database itself, see
-[Database Migrations](docs/database-migrations.md).
+The script creates and updates the database. Run it again after pulling new
+[migrations](docs/database-migrations.md).
 
 The API serves its documentation at:
 

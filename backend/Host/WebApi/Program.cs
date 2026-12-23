@@ -246,23 +246,18 @@ app.MapScalarApiReference(
 
 using (var scope = app.Services.CreateScope())
 {
-    PrepareDatabase(scope.ServiceProvider.GetRequiredService<IdentityDbContext>());
-    PrepareDatabase(scope.ServiceProvider.GetRequiredService<TagsDbContext>());
-    PrepareDatabase(scope.ServiceProvider.GetRequiredService<ArticlesDbContext>());
+    EnsureMigrated(scope.ServiceProvider.GetRequiredService<IdentityDbContext>());
+    EnsureMigrated(scope.ServiceProvider.GetRequiredService<TagsDbContext>());
+    EnsureMigrated(scope.ServiceProvider.GetRequiredService<ArticlesDbContext>());
 }
 
-// The API migrates SQLite itself. PostgreSQL has to be migrated before the API starts, see
-// docs/database-migrations.md.
-void PrepareDatabase(DbContext moduleDbContext)
+// The API never migrates a database itself, see docs/database-migrations.md.
+static void EnsureMigrated(DbContext moduleDbContext)
 {
-    if (provider == DatabaseProvider.Sqlite)
-    {
-        moduleDbContext.Database.Migrate();
-    }
-    else if (moduleDbContext.Database.GetPendingMigrations().Any())
+    if (moduleDbContext.Database.GetPendingMigrations().Any())
     {
         throw new InvalidOperationException(
-            $"{moduleDbContext.GetType().Name} has pending migrations. Apply them with 'dotnet ef database update' before "
+            $"{moduleDbContext.GetType().Name} has pending migrations. Run scripts/migrate-database.sh before "
             + "starting the API, see docs/database-migrations.md.");
     }
 }
