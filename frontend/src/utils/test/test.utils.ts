@@ -8,6 +8,7 @@ import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import type { RenderOptions } from '@testing-library/vue'
 import AppLink from 'src/components/AppLink.vue'
+import { CONFIG } from 'src/config'
 import { routes } from 'src/router'
 
 export function createTestRouter(base?: string): Router {
@@ -161,7 +162,7 @@ export function setupMockServer(...listeners: Listener[]) {
     ...listeners.map(args => {
       let [method, path, status, response] = parseArgs(args)
       method = method.toLowerCase()
-      return http[method as 'all'](`${import.meta.env.VITE_API_HOST}${path}`, () => {
+      return http[method as 'all'](`${CONFIG.API_HOST}${path}`, () => {
         return HttpResponse.json(response, { status })
       })
     }),
@@ -194,7 +195,7 @@ export function setupMockServer(...listeners: Listener[]) {
       ...listeners.map(args => {
         let [method, path, status, response] = parseArgs(args)
         method = method.toLowerCase()
-        return http[method as 'all'](`${import.meta.env.VITE_API_HOST}${path}`, () => {
+        return http[method as 'all'](`${CONFIG.API_HOST}${path}`, () => {
           return HttpResponse.json(response, { status })
         })
       }),
