@@ -254,9 +254,9 @@ builder.Services.AddIdentityApplication();
 builder.Services.AddTagsApplication();
 builder.Services.AddArticlesApplication();
 
-builder.Services.AddIdentityPersistence(options => options.UseNpgsql(connectionString));
-builder.Services.AddTagsPersistence(options => options.UseNpgsql(connectionString));
-builder.Services.AddArticlesPersistence(options => options.UseNpgsql(connectionString));
+builder.Services.AddIdentityPersistence(provider, connectionString);
+builder.Services.AddTagsPersistence(provider, connectionString);
+builder.Services.AddArticlesPersistence(provider, connectionString);
 
 // Concerns that are neither a use case nor persistence
 builder.Services.AddIdentitySecurity();  // password hashing
@@ -353,6 +353,8 @@ the "no module reads another module's tables directly" rule
 ([§3](#3-contracts-how-modules-talk-to-each-other)) easy to
 verify: a module simply has no `DbSet`/migration access to another module's
 schema.
+
+Each module also has its own [migrations](database-migrations.md).
 
 ## 8. Concrete Module Cut for This Project
 

@@ -30,6 +30,19 @@ jobs:
       - name: Build
         run: dotnet build backend/Conduit.slnx --no-restore --configuration Release
 
+      - name: Check for missing migrations
+        run: |
+          dotnet tool restore
+          check() {
+            for provider in Sqlite Npgsql; do
+              dotnet ef migrations has-pending-model-changes --no-build --configuration Release \
+                --context "$1${provider}DbContext" -p "$2" -s "$2"
+            done
+          }
+          check Identity backend/Modules/Identity/Infrastructure
+          check Tags backend/Modules/Tags/Core
+          check Articles backend/Modules/Articles/Infrastructure
+
       - name: Test
         working-directory: backend
         run: >

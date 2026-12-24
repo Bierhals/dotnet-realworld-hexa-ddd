@@ -46,8 +46,9 @@ public sealed class IntegrationEventPublishingTests : IAsyncLifetime
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
-        builder.Services.AddDbContextWithWolverineIntegration<ArticlesDbContext>(
-            options => options.UseSqlite(ConnectionString));
+        builder.Services.AddDbContextWithWolverineIntegration<ArticlesSqliteDbContext>(
+            options => ArticlesSqliteDbContext.Configure(options, ConnectionString));
+        builder.Services.AddScoped<ArticlesDbContext, ArticlesSqliteDbContext>();
 
         builder.UseWolverine(options =>
         {
@@ -72,7 +73,7 @@ public sealed class IntegrationEventPublishingTests : IAsyncLifetime
         // and EnsureCreated skips a database that already has any table in it.
         using (var scope = _host.Services.CreateScope())
         {
-            await scope.ServiceProvider.GetRequiredService<ArticlesDbContext>().Database.EnsureCreatedAsync();
+            await scope.ServiceProvider.GetRequiredService<ArticlesDbContext>().Database.MigrateAsync();
         }
 
         await _host.StartAsync();

@@ -30,10 +30,16 @@ dotnet build backend/Conduit.slnx --configuration Release
 # must run from inside backend/ so that global.json is discovered, and pass the solution via --solution)
 cd backend && dotnet test --solution Conduit.slnx
 
+# add an EF Core migration (one each for SQLite and Npgsql, see docs/database-migrations.md)
+dotnet tool restore
+dotnet ef migrations add <Name> --context ArticlesSqliteDbContext -p backend/Modules/Articles/Infrastructure -s backend/Modules/Articles/Infrastructure -o Persistence/Migrations/Sqlite
+
 # run the full stack via .NET Aspire (Postgres + API + Vue frontend + YARP gateway)
 dotnet run --project backend/Host/AppHost/Conduit.Host.AppHost.csproj
 
 # run the API only (SQLite, realworld.db); Scalar API docs at /api-docs
+# the script creates or updates the database, the API refuses to start without it
+scripts/migrate-database.sh
 dotnet run --project backend/Host/WebApi/Conduit.Host.WebApi.csproj
 ```
 

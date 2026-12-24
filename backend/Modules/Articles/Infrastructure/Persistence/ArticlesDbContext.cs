@@ -1,11 +1,13 @@
-using System;
 using Conduit.Articles.Domain;
-using Conduit.Articles.Infrastructure.Persistence.CommentNumbers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Conduit.Articles.Infrastructure.Persistence;
 
-public sealed class ArticlesDbContext(DbContextOptions<ArticlesDbContext> options)
+/// <summary>
+/// The model shared by all databases. Specifics belong in <see cref="ArticlesSqliteDbContext"/> or
+/// <see cref="ArticlesNpgsqlDbContext"/>.
+/// </summary>
+public abstract class ArticlesDbContext(DbContextOptions options)
     : DbContext(options)
 {
     public const string SchemaName = "Articles";
@@ -24,32 +26,9 @@ public sealed class ArticlesDbContext(DbContextOptions<ArticlesDbContext> option
     // these rows and keeps them consistent.
     public DbSet<ArticleFavorite> ArticleFavorites => Set<ArticleFavorite>();
 
-    /// <summary>
-    /// EF Core models sequences only for providers that actually have them - SQLite, for instance,
-    /// does not. Declaring one anyway would make table creation fail there.
-    /// </summary>
-    public static bool SupportsSequences(string? providerName) =>
-        providerName is not null
-        && providerName.Contains("PostgreSQL", StringComparison.OrdinalIgnoreCase);
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(SchemaName);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ArticlesDbContext).Assembly);
-
-        if (SupportsSequences(Database.ProviderName))
-        {
-            modelBuilder.HasSequence<int>(CommentNumbersName, SchemaName).StartsAt(1).IncrementsBy(1);
-        }
-        else
-        {
-            modelBuilder.Entity<CommentNumberCounter>(builder =>
-            {
-                builder.ToTable(CommentNumbersName, SchemaName);
-                builder.HasKey(counter => counter.Id);
-                builder.Property(counter => counter.Id).ValueGeneratedNever();
-                builder.Property(counter => counter.NextValue).IsRequired();
-            });
-        }
     }
 }

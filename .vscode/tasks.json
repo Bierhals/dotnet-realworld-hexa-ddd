@@ -5,7 +5,7 @@
       "label": "Start Backend",
       "type": "shell",
       "command": "dotnet",
-      "args": ["run", "--project", "backend/Conduit.Host/Conduit.Host.csproj"],
+      "args": ["run", "--project", "backend/Host/WebApi/Conduit.Host.WebApi.csproj"],
       "isBackground": true,
       "problemMatcher": {
         "owner": "dotnet",
@@ -28,6 +28,15 @@
         "focus": false,
         "panel": "dedicated"
       },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      }
+    },
+    {
+      "label": "Migrate Database (SQLite)",
+      "type": "shell",
+      "command": "scripts/migrate-database.sh",
+      "problemMatcher": [],
       "options": {
         "cwd": "${workspaceFolder}"
       }

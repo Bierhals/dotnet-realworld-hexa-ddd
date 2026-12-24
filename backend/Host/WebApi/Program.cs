@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
 using System.Linq;
 using System.Threading.Tasks;
 using Conduit.Articles.Api;
@@ -15,6 +14,7 @@ using Conduit.Identity.Infrastructure.Persistence;
 using Conduit.Shared.Application.Optional;
 using Conduit.Shared.Infrastructure.ErrorHandling;
 using Conduit.Shared.Infrastructure.Messaging;
+using Conduit.Shared.Infrastructure.Persistence;
 using Conduit.Tags.Core.Api;
 using Conduit.Tags.Core.Application;
 using Conduit.Tags.Core.Infrastructure;
@@ -26,9 +26,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -58,29 +55,23 @@ builder.Services.AddIdentityApplication();
 builder.Services.AddTagsApplication();
 builder.Services.AddArticlesApplication();
 
-var usePostgres = databaseProvider.ToLowerInvariant().Trim().Equals("postgresql", StringComparison.Ordinal);
+var provider = databaseProvider.ToLowerInvariant().Trim() switch
+{
+    "postgresql" => DatabaseProvider.Npgsql,
+    "sqlite" => DatabaseProvider.Sqlite,
+    _ => throw new InvalidOperationException("Database provider unknown. Please check configuration"),
+};
+var usePostgres = provider == DatabaseProvider.Npgsql;
 
 if (usePostgres)
 {
     connectionString = builder.Configuration.GetConnectionString("conduit-db")
         ?? throw new InvalidOperationException("Connection string 'conduit-db' is not configured.");
+}
 
-    builder.Services.AddIdentityPersistence(options => options.UseNpgsql(connectionString));
-    builder.Services.AddTagsPersistence(options => options.UseNpgsql(connectionString));
-    builder.Services.AddArticlesPersistence(options => options.UseNpgsql(connectionString));
-}
-else if (databaseProvider.ToLowerInvariant().Trim().Equals("sqlite", StringComparison.Ordinal))
-{
-    builder.Services.AddIdentityPersistence(options => options.UseSqlite(connectionString));
-    builder.Services.AddTagsPersistence(options => options.UseSqlite(connectionString));
-    builder.Services.AddArticlesPersistence(options => options.UseSqlite(connectionString));
-}
-else
-{
-    throw new InvalidOperationException(
-        "Database provider unknown. Please check configuration"
-    );
-}
+builder.Services.AddIdentityPersistence(provider, connectionString);
+builder.Services.AddTagsPersistence(provider, connectionString);
+builder.Services.AddArticlesPersistence(provider, connectionString);
 
 // Provider-independent, unlike the persistence registrations above.
 builder.Services.AddIdentitySecurity();
@@ -255,33 +246,19 @@ app.MapScalarApiReference(
 
 using (var scope = app.Services.CreateScope())
 {
-    // The module contexts can share one physical database, so each of them creates its own tables
-    // behind a guard of its own - see CreateModuleTables.
-    CreateModuleTables(scope.ServiceProvider.GetRequiredService<IdentityDbContext>());
-    CreateModuleTables(scope.ServiceProvider.GetRequiredService<TagsDbContext>());
-    CreateModuleTables(scope.ServiceProvider.GetRequiredService<ArticlesDbContext>());
-
-    ArticlesInfrastructureInitializer.EnsureCommentNumbersReady(
-        scope.ServiceProvider.GetRequiredService<ArticlesDbContext>());
+    EnsureMigrated(scope.ServiceProvider.GetRequiredService<IdentityDbContext>());
+    EnsureMigrated(scope.ServiceProvider.GetRequiredService<TagsDbContext>());
+    EnsureMigrated(scope.ServiceProvider.GetRequiredService<ArticlesDbContext>());
 }
 
-static void CreateModuleTables(DbContext moduleDbContext)
+// The API never migrates a database itself, see docs/database-migrations.md.
+static void EnsureMigrated(DbContext moduleDbContext)
 {
-    var creator = moduleDbContext.GetService<IRelationalDatabaseCreator>();
-
-    // Whichever module runs first has to bring the physical database into existence.
-    if (!creator.Exists())
+    if (moduleDbContext.Database.GetPendingMigrations().Any())
     {
-        creator.Create();
-    }
-
-    try
-    {
-        creator.CreateTables();
-    }
-    catch (DbException)
-    {
-        // The module's tables already exist from a previous run.
+        throw new InvalidOperationException(
+            $"{moduleDbContext.GetType().Name} has pending migrations. Run scripts/migrate-database.sh before "
+            + "starting the API, see docs/database-migrations.md.");
     }
 }
 
